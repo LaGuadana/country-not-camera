@@ -5,6 +5,9 @@ If the photographer advantage came from recognising familiar places, it would va
 anything the model saw by that photographer; if it comes from the camera, it persists at any distance.
 Excess = correct - the same model's accuracy on that country in test (unseen photographers), averaged per
 bin; 95 % CIs from a photographer-clustered bootstrap. Only for runs trained on the manifest train split.
+A second analysis ("same_country_only", used in the report) keeps only test_shared images whose country is one
+in which that photographer also has training images; far trips are mostly to other countries, which would
+otherwise confound distance with a change of country.
 
   python -I scripts/place_vs_camera.py runs/ft_imagenet runs/ft_imagenet_fp --out results/final/place_vs_camera.json
 """
@@ -35,6 +38,13 @@ def nearest_train_km(man):
     return out
 
 
+def boot_ci(b, rng, n_boot):
+    codes, inv = np.unique(b.creator_id, return_inverse=True)
+    w = rng.multinomial(len(codes), np.full(len(codes), 1 / len(codes)), size=n_boot)[:, inv]
+    d = (w @ b.ex.to_numpy()) / w.sum(1)
+    return len(codes), [float(np.percentile(d, 2.5)), float(np.percentile(d, 97.5))]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("runs", nargs="+")
@@ -43,7 +53,10 @@ def main():
     a = ap.parse_args()
     man = pd.read_csv("data/c32/manifest.csv", dtype=str, keep_default_na=False)
     dist = nearest_train_km(man)
-    res = {"distance_quantiles_km": {q: float(dist.quantile(q)) for q in (0.1, 0.25, 0.5, 0.75, 0.9)}, "runs": {}}
+    res = {"distance_quantiles_km": {q: float(dist.quantile(q)) for q in (0.1, 0.25, 0.5, 0.75, 0.9)}, "runs": {},
+           "same_country_only": {}}
+    tr = man[man.split == "train"]
+    train_pairs = set(zip(tr.creator_id, tr.country))
     rng = np.random.default_rng(0)
     for run in a.runs:
         p = pd.read_csv(f"{run}/eval/predictions.csv", dtype=str, keep_default_na=False)
@@ -63,6 +76,19 @@ def main():
             print(f"{run:22s} {lab:11s} n={len(b):5d} phot={len(codes):4d} excess {100*b.ex.mean():+5.1f} pp "
                   f"[{100*np.percentile(d,2.5):+.1f}, {100*np.percentile(d,97.5):+.1f}]")
         res["runs"][run] = rows
+        q["same"] = [(c, k) in train_pairs for c, k in zip(q.creator_id, q.country)]
+        rows = []
+        for lo, hi, lab in BINS:
+            allb = q[(q.km >= lo) & (q.km < hi)]
+            b, o = allb[allb.same], allb[~allb.same]
+            nph, ci = boot_ci(b, rng, a.n_boot)
+            rows.append({"bin": lab, "share_same_country": float(allb.same.mean()), "images": int(len(b)),
+                         "photographers": nph, "excess": float(b.ex.mean()), "ci95": ci,
+                         "excess_other_country": float(o.ex.mean()) if len(o) else None,
+                         "images_other_country": int(len(o))})
+            print(f"{run:22s} {lab:11s} same-country n={len(b):5d} phot={nph:4d} excess {100*b.ex.mean():+5.1f} pp "
+                  f"[{100*ci[0]:+.1f}, {100*ci[1]:+.1f}]")
+        res["same_country_only"][run] = rows
     print("distance quantiles km:", {k: round(v) for k, v in res["distance_quantiles_km"].items()})
     json.dump(res, open(a.out, "w"), indent=1)
 

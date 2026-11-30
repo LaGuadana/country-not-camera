@@ -99,16 +99,27 @@ Keep balanced accuracy as the headline metric throughout.
 ### 5.2 Place or camera? — distance × exposure (`results/final/distance_exposure.json`)
 - Table: excess by exposure × distance (E2E run 0): <25 km rises −0.3 → +11.1 with exposure;
   26+ falls +11.1 → +6.8 → +3.7 [−1.4, 8.6] with distance (≥100 km CI includes 0).
-- Place vs camera, all runs (excess by distance to nearest training image of same photographer;
-  `place_vs_camera.json`, `place_vs_camera_new.json`), <25 km / 25–100 / 100–500 / ≥500 km:
-  run 0 +8.0 / +3.4 / −0.2 / −13.1; s1 +10.1 / +4.9 / −2.2 / −10.7; s2 +8.7 / +3.4 / −1.1 / −12.4;
-  scratch +13.7 / +8.4 / −0.2 / −10.4. FP lowers <25 km: s1 −4.9, s2 −2.2, scratch −4.9.
-  ≥500 km is negative in every run (−10 to −13; only 565 images). Checked (`scripts/far_trips_check.py`,
-  run 0 / s1 / scratch): NOT the model guessing the photographer's usual country — only 3–5 % of those
-  errors are the photographer's modal training country. Instead 65 % of ≥500 km images are in a country
-  where that photographer has no training images (travel trips); accuracy there 20–23 %, 27–29 % when the
-  country is one they did photograph. → composition effect; mention only as a caveat, do not interpret
-  as "memorisation hurts".
+- Place vs camera, SAME-COUNTRY trips only (report's version; 95 % of test_shared), all runs:
+  `\input{tables/place_vs_camera.tex}` (standard / + FP), source `results/final/place_vs_camera_all.json`
+  → `same_country_only` (script `scripts/place_vs_camera.py`, table `scripts/table_place.py`).
+  <25 km / 25–100 / 100–500 / ≥500 km:
+  run 0 +8.0 / +3.7 / +0.3 / −10.2; s1 +10.2 / +5.1 / −2.1 / −7.9; s2 +8.8 / +3.7 / −1.2 / −8.5;
+  scratch +13.8 / +8.6 / +0.0 / −5.3. Counts per bin 7,812 / 2,924 / 1,020 / 197 images.
+- Robust across runs: advantage concentrated <25 km (+8.0 to +10.2 ImageNet, +13.8 scratch), smaller at
+  25–100 km, none at 100–500 km (all CIs include 0). Scratch is the most local AND largest.
+- FP effect (FP minus standard, from unrounded values) <25 / 25–100 / 100–500 km:
+  run 0 −2.6 / −1.6 / −2.4; s1 −5.0 / −4.2 / +0.7; s2 −2.3 / −2.3 / +0.2; scratch −4.8 / −5.7 / −2.1.
+  CORRECTION to current report text "lowers the curve by 1.7 to 2.6 pp in every bin up to 500 km": holds
+  for run 0 only (and is 1.6–2.6 unrounded); in seeds 1–2 FP does not lower the 100–500 km bin.
+  Safe wording: lowers it in every run within 100 km (−1.6 to −5.7 pp).
+- ≥500 km: negative in every run but n = 197 images / 125 photographers; CI includes 0 for scratch (−5.3
+  [−11.3, 0.7]) and s2 + FP (−3.9 [−10.4, 2.4]). Run 0 CI is now [−17.0, −3.7] (report table says
+  [−16.4, −3.8] — same point estimate, different bootstrap draw order; use the new file throughout).
+  Explanation in current report ("model expects a photographer's region of the country") is untested —
+  keep "plausibly" or drop. Cross-country version ruled out (`scripts/far_trips_check.py`: only 3–5 % of
+  far errors are the photographer's usual country).
+- Why the restriction: of all ≥500 km trips, 65 % are in a country where the photographer has no training
+  images; all-trips version (`place_vs_camera.json`, `_new.json`, n=565) mixes distance with change of country.
 - Multi-country photographers: 11 % of least-exposed bin; excluding them −3.7 → −2.1.
 - Conclusion to write: memorised photographer + region, not camera alone, not place alone.
 ### 5.3 Retrieval — keep, but per Guillermo: 4.7 pp is a descriptive conditional contrast, not
