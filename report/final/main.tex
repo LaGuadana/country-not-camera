@@ -65,8 +65,8 @@ Fall 2026--2027
 \end{titlepage}
 
 \section*{Abstract}
-Can a convolutional neural network trained on crowd-sourced street imagery recognise countries in photos
-by people it has never seen, or does it partly recognise the people? On 32 countries of OpenStreetView-5M,
+We ask to what extent a convolutional neural network (CNN) trained on crowd-sourced street-level imagery
+learns country cues that transfer to photographers it has never seen. On 32 countries of OpenStreetView-5M,
 we split photographers rather than images between training and test and compare unseen photographers with
 new trips of seen ones. Over three runs, an end-to-end fine-tuned ResNet-18 reaches 31.8 to 32.1\% balanced
 accuracy on unseen photographers (chance 3.1\%) but 5.2 to 6.7\pp\ more on familiar ones, and 10.0\pp\ more
@@ -262,7 +262,7 @@ photographer was seen.
 \subsection{Models}
 All CNNs are ResNet-18 (He et al.): a $7\times7$ stem and four stages of residual blocks ending in a
 512-dimensional feature (a $4\times6$ map average-pooled at our input size), dropout 0.2 and a 32-way output
-layer, 11.2M parameters in all. Images are never flipped, since mirroring swaps the driving side. Every
+layer (11.2M parameters). Images are never flipped, since mirroring swaps the driving side. Every
 trained model minimises the multinomial cross-entropy between the softmax over 32 scores and the true country,
 the networks by stochastic gradient descent on mini-batches. The models are ordered by how many parameters
 they fit to the training photographers, from none (the classical baseline only stores images and fits PCA)
@@ -318,10 +318,8 @@ dropped in one step at the restart, from about 0.0062 to 0.0034, identically for
 comparable. The from-scratch runs use the script's defaults for random initialisation (60 epochs, 0.2 per
 256, three warm-up epochs).
 
-Compute shaped most choices. A laptop CPU trains ResNet-18 at about 10 images/s (17 with the first stages
-frozen), so a 30-epoch end-to-end run on 101k images would take about 3.5 days, which is why models (3) and
-(4) froze the first layers; a laptop GPU (Apple M5) trains at about 550 images/s, half an hour per
-end-to-end run. Hyperparameters were tuned on val only: $k$ and the distance of the $k$-NN baseline, the
+Compute shaped most choices. Our laptop CPU trains ResNet-18 at about 10 images/s (17 with the first stages
+frozen), which is why models (3) and (4) froze the first layers. Hyperparameters were tuned on val only: $k$ and the distance of the $k$-NN baseline, the
 probe's $L_2$ penalty and each network's epoch. For the CNNs, standard fine-tuning settings replaced a grid
 search our compute did not allow; the one change, the end-to-end learning rate, followed a failed trial
 judged on training loss. Test and \tsh\ were never used for any choice.
@@ -352,7 +350,7 @@ Hardware, time & CPU, $\approx$7 min & 4-core CPU, 7.7\,h & CPU, $\approx$1.8\,h
 Before building the 32-country subset, we balanced the ten most frequent countries of one OSV-5M shard to
 162 images each and compared shared with disjoint photographers between training and test
 (Table~\ref{tab:pilot}). Both models lose about half their accuracy once photographers are disjoint, and
-recall for Australia, where one photographer took most images, drops from 81\% to 19\%; this made a
+recall for Australia, where one photographer took most images, drops from 81\% to 19\%. This made a
 photographer-disjoint protocol the basis of our comparison.
 
 \begin{table}[!htbp]
