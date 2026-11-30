@@ -1,6 +1,6 @@
 """Final-report figures: (a) BA on test / test_shared with 95 % photographer-bootstrap CIs and
 (b) the photographer gap, for the baselines and the end-to-end pair; training curves of the
-end-to-end pair. Writes report/final/figures/fig_e2e.{pdf,png} and fig_curves.{pdf,png}."""
+end-to-end seed 1 pair. Writes report/final/figures/fig_e2e.{pdf,png} and fig_curves.{pdf,png}."""
 import json
 import os
 
@@ -61,7 +61,8 @@ fig.tight_layout(w_pad=1.2)
 save(fig, "fig_e2e")
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 2.2))
-for r, lab, c in (("ft_imagenet", "standard", C_TEST), ("ft_imagenet_fp", "fingerprint removal", "#6fa8dc")):
+# Seed 1 pair: trained the planned 8 epochs (run 0 was cut to 6, Section 3.4 of the report).
+for r, lab, c in (("ft_imagenet_s1", "standard", C_TEST), ("ft_imagenet_fp_s1", "fingerprint removal", "#6fa8dc")):
     if not os.path.exists(f"runs/{r}/metrics.csv"):
         continue
     m = pd.read_csv(f"runs/{r}/metrics.csv")

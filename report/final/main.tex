@@ -649,8 +649,8 @@ Model & test & $\Delta$ & test & $\Delta$ \\
 \subsection{During training}
 Trained with fingerprint removal, the end-to-end model loses 2.8 to 3.6\pp\ on unseen photographers and
 1.8 to 4.0\pp\ of gap, with every CI excluding zero in all three runs (Table~\ref{tab:paired}); the effect's
-size depends on the run, so no single run fixes it. In run 0, \tsh\ BA falls by 5.7\pp\ [4.9, 6.6] against
-3.6\pp\ on test, and the validation gap during training opens to only $+1.8$\pp\ instead of $+3.9$\pp\
+size depends on the run, so no single run fixes it. In seed 1, \tsh\ BA falls by 6.7\pp\ [5.8, 7.6] against
+2.8\pp\ on test, and the validation gap during training opens to only $+1.5$\pp\ instead of $+5.3$\pp\
 (Figure~\ref{fig:e2e}): seen photographers lose more than unseen ones, the signature of a shortcut being
 removed.
 
@@ -693,7 +693,7 @@ From scratch vs ImageNet init, seed 1 & $-$2.9 [$-$3.9, $-$2.0] & $+$3.3 [1.9, 4
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.8\textwidth]{fig_curves}
-\caption{End-to-end training curves of run 0 without and with fingerprint removal.}
+\caption{End-to-end training curves of seed 1 without and with fingerprint removal.}
 \label{fig:e2e}
 \end{figure}
 
