@@ -290,8 +290,8 @@ ImageNet features (Deng et al.) of the same 9{,}600 images, a convex problem sol
 linear output layer is fitted, so the representation itself cannot adapt to the training photographers.
 \item \emph{Partial fine-tune}: from the probe, the last two stages and the output layer are trained on
 the 101{,}578 training images on a laptop CPU (stem and stages 1--2 frozen).
-\item \emph{More data}: model (3) continues on three further chunks of about 87k images each (363k
-distinct images in total). The final chunk is our released checkpoint.
+\item \emph{More data}: model (3) continues on three further chunks of about 87k images each (the selected
+checkpoint saw 346k distinct images). The final chunk is our released checkpoint.
 \item \emph{End-to-end fine-tune}: all layers of the ImageNet ResNet-18 trained on the 101{,}578
 training images on a laptop GPU, \emph{once with and once without fingerprint removal}, otherwise
 identical (same seed, data order and schedule).
@@ -343,7 +343,7 @@ followed a failed trial judged on the training loss. Test and \tsh\ were never u
  & (1) Classical / (2) Probe & (3) Partial fine-tune & (4) More data & (5) End-to-end \\
 \midrule
 Trained layers & -- / output layer & stages 3--4 + output & same as (3) & all \\
-Training images & 9{,}600 & 101{,}578 & +87k per chunk (363k) & 101{,}578 \\
+Training images & 9{,}600 & 101{,}578 & +87k per chunk (346k seen) & 101{,}578 \\
 Optimiser & -- / L-BFGS & SGD, Nesterov 0.9, batch 64 & same & SGD, Nesterov 0.9, batch 256 \\
 Learning rate & -- & 0.02 per 256, warm-up, cosine & 0.01 (chunk 1), 0.004 & 0.01 per 256, 1 epoch warm-up, cosine \\
 Regularisation & -- / $L_2$ penalty & weight decay $10^{-4}$, dropout 0.2, label smoothing 0.1, random crops, no flips & same + class weights & same as (3) \\
@@ -377,29 +377,38 @@ Frozen ResNet-18 + logistic regression & 48.1\% & 28.1\% \\
 \end{tabular}
 \end{table}
 
-\subsection{Model comparison}\label{sec:comparison}
-\begin{table}[!htbp]
+\begin{table}[!b]
 \centering\small
 \caption{Balanced accuracy (\%) on unseen (test) and seen (\tsh) photographers with 95\%
-photographer-bootstrap CIs, the gap $\Delta$, top-3 accuracy on test and the median distance (km) from
-misclassified test images to the predicted country. The 15-NN rows report top-1 accuracy. n/a: not computed for that model or intervention.}
+photographer-bootstrap CIs, the gap $\Delta$, and top-2 and top-3 accuracy on test. The 15-NN rows report
+top-1 accuracy. n/a: not computed for that model.}
 \label{tab:main}
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llllrr@{}}
 \toprule
-Model & test & \tsh & $\Delta$ (pp) & top-3 & km \\
+Model & test & \tsh & $\Delta$ (pp) & top-2 & top-3 \\
 \midrule
-(1) Classical & 5.6 [5.1, 6.2] & 6.5 & $+$0.9 [0.0, 1.7] & n/a & 6{,}252 \\
-(2) Linear probe & 13.5 [12.8, 14.3] & 13.7 & $+$0.2 [$-$1.1, 1.4] & 29.4 & 5{,}543 \\
-(3) Partial fine-tune & 28.7 [27.5, 29.8] & 34.5 & $+$5.8 [4.1, 7.5] & 51.1 & 2{,}439 \\
-(4) + chunk 1 & 29.8 [28.6, 31.0] & 36.8 & $+$7.0 [5.2, 8.8] & 51.7 & 2{,}679 \\
-\phantom{(4)} + chunk 2 & 30.1 [28.9, 31.3] & 37.7 & $+$7.6 [5.8, 9.4] & 51.7 & 2{,}852 \\
-\phantom{(4)} + chunk 3 & 30.7 [29.4, 31.9] & 38.0 & $+$7.4 [5.6, 9.2] & 52.4 & 2{,}865 \\
-\phantom{(4)} + chunk 3, bottom blanked at test & 20.9 [20.0, 21.8] & 23.9 & $+$3.0 [1.6, 4.5] & 40.0 & n/a \\
+(1) Classical & 5.6 [5.1, 6.1] & 6.5 & $+$0.9 [0.0, 1.7] & n/a & n/a \\
+(2) Linear probe & 13.5 [12.8, 14.3] & 13.7 & $+$0.2 [$-$1.1, 1.5] & 22.3 & 29.4 \\
+\phantom{(2)} wider $L_2$ grid & 14.1 [13.3, 14.9] & 13.5 & $-$0.6 [$-$1.9, 0.8] & 23.1 & 30.0 \\
 \midrule
-(5) End-to-end, standard & 31.9 [30.6, 33.1] & 37.0 & $+$5.2 [3.4, 6.9] & 54.2 & 2{,}457 \\
-\phantom{(5)} standard, bottom blanked at test & 22.6 [21.7, 23.5] & 25.3 & $+$2.7 [1.3, 4.2] & 42.7 & n/a \\
-(5) End-to-end, fingerprint removal & 28.2 [27.1, 29.3] & 31.3 & $+$3.1 [1.3, 4.8] & 50.3 & 2{,}743 \\
+(3) Partial fine-tune & 28.7 [27.5, 29.8] & 34.5 & $+$5.8 [4.0, 7.5] & 42.3 & 51.1 \\
+(4) + chunk 1 & 29.8 [28.6, 31.0] & 36.8 & $+$7.0 [5.2, 8.8] & 43.2 & 51.7 \\
+\phantom{(4)} + chunk 2 & 30.1 [29.0, 31.3] & 37.7 & $+$7.6 [5.7, 9.3] & 42.9 & 51.7 \\
+\phantom{(4)} + chunk 3 & 30.7 [29.4, 31.9] & 38.0 & $+$7.4 [5.5, 9.2] & 43.8 & 52.4 \\
+\midrule
+(5) End-to-end, run 0 (6 epochs) & 31.9 [30.7, 33.0] & 37.0 & $+$5.2 [3.2, 7.0] & 45.5 & 54.2 \\
+\phantom{(5)} seed 1 & 31.8 [30.6, 33.0] & 38.5 & $+$6.7 [4.8, 8.5] & 45.4 & 54.1 \\
+\phantom{(5)} seed 2 & 32.1 [30.9, 33.3] & 37.7 & $+$5.6 [3.6, 7.3] & 46.0 & 54.4 \\
+\midrule
+(5) + fingerprint removal, run 0 & 28.2 [27.1, 29.3] & 31.3 & $+$3.1 [1.3, 4.8] & 41.4 & 50.3 \\
+\phantom{(5)} seed 1 & 29.0 [27.9, 30.1] & 31.7 & $+$2.7 [1.0, 4.5] & 42.3 & 50.9 \\
+\phantom{(5)} seed 2 & 28.8 [27.6, 29.9] & 32.6 & $+$3.8 [1.9, 5.6] & 42.0 & 50.6 \\
+(5) + blanking only, seed 1 & 29.3 [28.2, 30.4] & 33.5 & $+$4.2 [2.3, 5.8] & 42.2 & 51.1 \\
+(5) + JPEG and colour only, seed 1 & 31.2 [30.1, 32.4] & 36.4 & $+$5.1 [3.2, 6.9] & 44.6 & 53.0 \\
+\midrule
+(7) From scratch, seed 1 & 28.8 [27.7, 29.9] & 38.8 & $+$10.0 [8.1, 11.8] & 39.8 & 47.2 \\
+\phantom{(7)} + fingerprint removal & 25.3 [24.3, 26.3] & 30.8 & $+$5.5 [3.8, 7.1] & 36.5 & 44.2 \\
 \midrule
 (6) 15-NN on (2) & 9.7 & 11.5 & $+$1.8 & n/a & n/a \\
 (6) 15-NN on (4) & 25.3 & 32.8 & $+$7.5 & n/a & n/a \\
@@ -407,16 +416,19 @@ Model & test & \tsh & $\Delta$ (pp) & top-3 & km \\
 \end{tabular}
 \end{table}
 
+\subsection{Model comparison}\label{sec:comparison}
+
+
 Table~\ref{tab:main} and Figure~\ref{fig:scaling}a summarise the comparison. The classical baseline
-reaches 5.6\% BA, less than twice chance, with errors a median 6{,}252\,km from the predicted country.
+reaches 5.6\% BA, less than twice chance, with errors a median 6{,}253\,km from the predicted country.
 Frozen ImageNet features more than double this (13.5\%), and fine-tuning the upper network doubles it
-again (28.7\%): the median error distance falls from 5{,}543 to 2{,}439\,km and top-3 accuracy rises
+again (28.7\%): the median error distance falls from 5{,}545 to 2{,}438\,km and top-3 accuracy rises
 from 29.4\% to 51.1\%. The 15-NN classifier on the same features shows the same jump (9.7\% to 25.3\%):
 fine-tuning reorganises the feature space so that images of one country lie close together.
-Training all layers end to end on 101{,}578 images reaches 31.9\% on unseen photographers, $+1.2$\pp\ [0.4, 1.9] above the final partially fine-tuned model that saw 3.6 times more images, with a gap of $+5.2$\pp\ [3.4, 6.9] against $+7.4$\pp\ (paired change $-2.2$\pp\ [$-3.3$, $-1.1$]). The two models differ in more than the number of images (trainable layers, class weights, schedule and the draw of the training split), so this is an observation about the two models, not a controlled test of data quantity.
+Training all layers end to end on 101{,}578 images reaches 31.9\% on unseen photographers, $+1.2$\pp\ [0.4, 2.0] above the final partially fine-tuned model that saw 3.4 times more images, with a gap of $+5.2$\pp\ [3.2, 7.0] against $+7.4$\pp\ (paired change $-2.2$\pp\ [$-3.4$, $-1.0$]). The two models differ in more than the number of images (trainable layers, class weights, schedule and the draw of the training split), so this is an observation about the two models, not a controlled test of data quantity.
 
 The photographer gap behaves differently. It is within 1\pp\ of zero for the classical baseline and the
-probe, $+5.8$\pp\ after fine-tuning and $+7.4$\pp\ after the extra data, which added 2.0\pp\ [1.4, 2.5] on
+probe, $+5.8$\pp\ after fine-tuning and $+7.4$\pp\ after the extra data, which added 2.0\pp\ [1.4, 2.6] on
 unseen photographers but 3.5\pp\ on seen ones because it consists mostly of new trips by the same
 photographers. This is the bias--variance trade-off at the level of photographers: more flexible models lower
 the bias, so accuracy on new photographers rises, but they also fit regularities that hold only within the
@@ -463,20 +475,26 @@ we never flip images.
 
 \begin{table}[!htbp]
 \centering\small
-\caption{Structure of the errors on test (unseen photographers). ``Same region'': share of misclassified
-images whose predicted country lies in the same world region as the true one; chance assumes a uniform
-wrong answer. ``Left $\to$ left'': share of images from left-hand-traffic countries assigned to a
-left-hand-traffic country (uniform guess 22\%).}
+\caption{Structure of the errors on test (unseen photographers), in \%. ``Neighbour-tolerant'': top-1
+accuracy when a prediction that shares a land border with the true country also counts as correct.
+``Same region'': share of misclassified images whose predicted country lies in the same world region as
+the true one; chance assumes a uniform wrong answer. ``To a neighbour'': share of misclassified images
+assigned to a country sharing a land border with the true one. ``Left $\to$ left'': share of images from
+left-hand-traffic countries assigned to a left-hand-traffic country (uniform guess 22\%). Median error:
+distance (km) from misclassified images to the predicted country. n/a: not computed.}
 \label{tab:errors}
-\begin{tabular}{@{}lrrrr@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-Model & error rate & same region (chance) & left $\to$ left & median error (km) \\
+Model & top-1 & \shortstack{neighbour-\\tolerant} & \shortstack{same region\\(chance)} & \shortstack{to a\\neighbour} & \shortstack{left\\$\to$ left} & \shortstack{median\\error (km)} \\
 \midrule
-(1) Classical & 94.4\% & 44.4\% (39.7\%) & 32.4\% & 6{,}252 \\
-(2) Linear probe & 86.5\% & 47.8\% (41.0\%) & 43.3\% & 5{,}543 \\
-(4) Partial fine-tune + 3 chunks & 69.3\% & 59.1\% (42.8\%) & 68.4\% & 2{,}865 \\
-(5) End-to-end, standard & 68.1\% & 62.1\% (42.6\%) & 70.3\% & 2{,}457 \\
-(5) End-to-end, fingerprint removal & 71.8\% & 59.1\% (42.5\%) & 69.6\% & 2{,}743 \\
+(1) Classical & 5.6 & 12.2 & 44.4 (39.7) & 7.0 & 32.4 & 6{,}253 \\
+(2) Linear probe & 13.5 & 21.8 & 47.8 (41.0) & 9.5 & 43.3 & 5{,}545 \\
+(4) + chunk 3 & 30.7 & 40.8 & 59.1 (42.8) & 14.6 & 68.4 & 2{,}865 \\
+(5) End-to-end, run 0 & 31.9 & 42.6 & 62.1 (42.6) & 15.7 & 70.3 & 2{,}457 \\
+(5) + fingerprint removal, run 0 & 28.2 & 38.6 & 59.1 (42.5) & 14.4 & 69.6 & 2{,}743 \\
+(5) End-to-end, seed 1 & 31.8 & 42.6 & 61.7 & 15.8 & n/a & 2{,}454 \\
+(7) From scratch, seed 1 & 28.8 & 40.6 & 60.6 & 16.5 & n/a & 2{,}542 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -537,17 +555,19 @@ and this analysis does not fully separate them.
 \begin{table}[!htbp]
 \centering\small
 \caption{Place or camera: excess accuracy (pp) on new trips of seen photographers by distance to the same
-photographer's nearest training image, for trips in a country where the photographer has training images;
-95\% photographer-clustered bootstrap CIs.}
+photographer's nearest training image, for trips in a country where the photographer has training images.
+Each cell: standard / trained with fingerprint removal. 95\% photographer-clustered bootstrap CIs are in
+\texttt{results/final/place\_vs\_camera\_all.json}.}
 \label{tab:place}
-\begin{tabular}{@{}lrrll@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrcccc@{}}
 \toprule
-distance & images & photographers & end-to-end & + fingerprint removal \\
+Distance & images & photographers & E2E run 0 & E2E seed 1 & E2E seed 2 & scratch \\
 \midrule
-$<25$\,km & 7{,}812 & 2{,}164 & $+8.0$ [6.4, 9.8] & $+5.4$ [3.8, 7.0] \\
-25--100\,km & 2{,}924 & 1{,}188 & $+3.7$ [1.2, 6.2] & $+2.0$ [$-0.3$, 4.2] \\
-100--500\,km & 1{,}020 & 553 & $+0.3$ [$-2.9$, 3.7] & $-2.0$ [$-5.3$, 1.4] \\
-$\geq500$\,km & 197 & 125 & $-10.2$ [$-16.4$, $-3.8$] & $-8.7$ [$-14.7$, $-2.3$] \\
+$<$25\,km & 7{,}812 & 2{,}164 & $+$8.0 / $+$5.4 & $+$10.2 / $+$5.2 & $+$8.8 / $+$6.6 & $+$13.8 / $+$8.9 \\
+25--100\,km & 2{,}924 & 1{,}188 & $+$3.7 / $+$2.0 & $+$5.1 / $+$0.9 & $+$3.7 / $+$1.3 & $+$8.6 / $+$3.0 \\
+100--500\,km & 1{,}020 & 553 & $+$0.3 / $-$2.0 & $-$2.1 / $-$1.4 & $-$1.2 / $-$1.0 & $+$0.0 / $-$2.1 \\
+$\geq$500\,km & 197 & 125 & $-$10.2 / $-$8.7 & $-$7.9 / $-$8.6 & $-$8.5 / $-$3.9 & $-$5.3 / $-$7.0 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -590,14 +610,35 @@ OSV-5M / Mapillary photographers, CC BY-SA 4.0.}
 \subsection{At test time}
 Blanking the bottom 20\% of every evaluation image without retraining lowers the final partially
 fine-tuned model's BA from 30.7\% to 20.9\% on unseen and from 38.0\% to 23.9\% on seen photographers: a paired
-change of $-9.8$\pp\ [$-10.8$, $-8.8$] in test BA and $-4.3$\pp\ [$-5.8$, $-2.9$] in the gap, which falls to
-$+3.0$\pp. For the end-to-end model the changes are $-9.2$\pp\ and $-2.4$\pp\ (gap $+2.7$\pp). The band holds roughly half of each gap but a third of the accuracy, so both models read the bonnet and dashboard disproportionately for familiar photographers; part of the loss, however, is distribution shift, since neither model saw a blanked image in training.
+change of $-9.8$\pp\ [$-10.8$, $-8.7$] in test BA and $-4.3$\pp\ [$-5.7$, $-2.8$] in the gap, which falls to
+$+3.0$\pp. For the end-to-end model the changes are $-9.3$\pp\ and $-2.4$\pp\ (gap $+2.7$\pp; Table~\ref{tab:bands}). The band holds roughly half of each gap but a third of the accuracy, so both models read the bonnet and dashboard disproportionately for familiar photographers; part of the loss, however, is distribution shift, since neither model saw a blanked image in training.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Test-time blanking without retraining: paired change (pp) in test balanced accuracy and in the gap
+$\Delta$ when the bottom 20\% of every evaluation image is blanked, and, as a control, when the top 20\% is
+blanked instead; 95\% photographer-clustered bootstrap CIs.}
+\label{tab:bands}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+ & \multicolumn{2}{c}{bottom 20\% blanked} & \multicolumn{2}{c}{top 20\% blanked (control)} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Model & test & $\Delta$ & test & $\Delta$ \\
+\midrule
+(4) + chunk 3 & $-$9.8 & $-$4.3 [$-$5.7, $-$2.8] & $-$6.1 & $+$0.7 [$-$0.4, 1.8] \\
+(5) End-to-end, run 0 & $-$9.3 & $-$2.4 [$-$3.7, $-$1.0] & $-$5.5 & $+$0.4 [$-$0.7, 1.5] \\
+(5) End-to-end, seed 1 & $-$9.4 & $-$4.1 [$-$5.5, $-$2.8] & $-$5.3 & $-$1.1 [$-$2.2, 0.2] \\
+(5) End-to-end, seed 2 & $-$8.0 & $-$3.3 [$-$4.7, $-$1.9] & $-$7.9 & $+$0.7 [$-$0.5, 1.9] \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{During training}
 Trained with fingerprint removal, the end-to-end model reaches 28.2\% on unseen and 31.3\% on seen
-photographers, against 31.9\% and 37.0\% without it (Table~\ref{tab:main}, Figure~\ref{fig:e2e}). Paired,
+photographers, against 31.9\% and 37.0\% without it (Tables~\ref{tab:main} and~\ref{tab:paired}, Figure~\ref{fig:e2e}). Paired,
 test BA changes by $-3.6$\pp\ [$-4.5$, $-2.8$], \tsh\ BA by $-5.7$\pp\ [$-6.6$, $-4.9$] and the gap by
-$-2.1$\pp\ [$-3.3$, $-0.9$], from $+5.2$ to $+3.1$\pp. Seen photographers lose more than unseen ones, the
+$-2.1$\pp\ [$-3.3$, $-0.8$], from $+5.2$ to $+3.1$\pp. Seen photographers lose more than unseen ones, the
 signature of a shortcut being removed, and the validation gap during training opens to only $+1.8$\pp\
 instead of $+3.9$\pp.
 
@@ -607,9 +648,30 @@ correlated ($r=0.91$): fingerprint removal scales the shortcut down rather than 
 cost falls on countries such as Switzerland, Thailand and Mexico ($-7$ to $-8$\pp), because the bottom of
 the frame shows road surface and markings, which are genuine country cues. Taiwan and India have strongly negative gaps under both models, plausibly because a few heavy photographers gave a narrow view of those countries; with 400 images per country this is a hypothesis.
 
+\begin{table}[!htbp]
+\centering\small
+\caption{Training interventions: paired change (pp) in test balanced accuracy and in the gap $\Delta$
+(intervention minus its baseline, same bootstrap draws); 95\% photographer-clustered bootstrap CIs.}
+\label{tab:paired}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Intervention (baseline) & test & $\Delta$ \\
+\midrule
+Fingerprint removal, end-to-end run 0 & $-$3.6 [$-$4.5, $-$2.8] & $-$2.1 [$-$3.3, $-$0.8] \\
+Fingerprint removal, end-to-end seed 1 & $-$2.8 [$-$3.6, $-$1.9] & $-$4.0 [$-$5.1, $-$2.7] \\
+Fingerprint removal, end-to-end seed 2 & $-$3.3 [$-$4.2, $-$2.5] & $-$1.8 [$-$3.0, $-$0.6] \\
+Blanking only, end-to-end seed 1 & $-$2.4 [$-$3.3, $-$1.7] & $-$2.5 [$-$3.7, $-$1.4] \\
+JPEG and colour only, end-to-end seed 1 & $-$0.5 [$-$1.2, 0.2] & $-$1.6 [$-$2.6, $-$0.5] \\
+Fingerprint removal, from scratch seed 1 & $-$3.5 [$-$4.4, $-$2.6] & $-$4.5 [$-$5.8, $-$3.1] \\
+From scratch vs ImageNet init, seed 1 & $-$2.9 [$-$3.9, $-$2.0] & $+$3.3 [1.9, 4.7] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.88\textwidth]{fig_e2e}\\[2pt]\includegraphics[width=0.88\textwidth]{fig_curves}
+\includegraphics[width=0.8\textwidth]{fig_e2e}\\[2pt]\includegraphics[width=0.8\textwidth]{fig_curves}
 \caption{Top: balanced accuracy on unseen and seen photographers and the photographer gap with 95\% CIs (E2E: end-to-end; blank: bottom 20\% blanked at test time; +FP: trained with fingerprint removal), for
 all models and interventions. Bottom: end-to-end training curves without and with fingerprint removal.}
 \label{fig:e2e}
@@ -621,7 +683,7 @@ in our test set have a single frame (10{,}658 trips for 12{,}800 images). On the
 or more frames, however, it lifts the end-to-end model from 33.9\% to 40.7\%: a few frames of one trip add
 about 7\pp, more than tripling the training data did. It also amplifies the photographer gap on those trips, from 3.0 to 7.0\pp\ (1.2 to 3.8\pp\ with fingerprint removal), since frames of one trip share the camera, so their votes compound photographer as well as country evidence.
 
-\section{Discussion}
+{\let\FloatBarrier\relax\section{Discussion}}
 \subsection{Countries are learned}
 On photographers it has never seen, the end-to-end ResNet-18 is right on 31.9\% of images over 32
 countries, ten times chance, and its errors respect driving side and world region. These are country cues, not camera cues, because they hold for unseen photographers, and most come from adapting the network to street scenes: colour and gradient statistics give 5.6\%, frozen ImageNet features 13.5\%.
