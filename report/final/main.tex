@@ -110,22 +110,12 @@ Their split separates images by location and sequence but not by photographer, a
 the same vehicle can appear in training and test. To our knowledge, OSV-5M results exist for this split only,
 so the share of accuracy due to recognising photographers is unmeasured.
 
-\subsubsection{Shortcuts and leakage}
-A model can score well by learning an easy cue that happens to separate the training data instead of the
-concept it is meant to learn, which is called shortcut learning (Geirhos et al.), and every dataset carries such
-cues of its own (Torralba and Efros). A well-known example is the pneumonia detector of Zech et al. Trained on
-chest X-rays from several hospitals, it partly learned which hospital an image came from rather than whether
-the patient was ill, and it performed worse at new hospitals. Our setting is the same, with the photographer's
-camera in the role of the hospital and the country in the role of the disease. Cameras do leave such traces,
-since a camera can be identified from its photos down to the noise pattern of its sensor (Luk\'a\v{s} et al.).
-The standard remedy is to keep related samples on the same side of the train--test split, as grouped
-cross-validation does (Roberts et al.), so that no information from training leaks into the test set
-(Kaufman et al.). Our photographer-disjoint split applies this remedy.
-
 \subsubsection{Our contribution}
-Rather than maximising accuracy, we measure how much of a country
-classifier's accuracy survives for photographers it has never seen, explain where the difference comes
-from, and test whether removing camera cues reduces it, using a small model trained on our own hardware.
+Rather than maximising accuracy, we study what a small CNN trained on our own hardware learns about countries.
+We measure how well it recognises countries in photos by people it has never seen, which countries it finds
+hard, and what its errors reveal about the cues it uses. Because each photographer's photos share one camera,
+we also measure how much of its accuracy depends on having seen the photographer, where that advantage comes
+from, and whether removing camera cues reduces it.
 
 \subsection{Building on the proposal and progress report}
 This report revises our proposal and progress report up to Section~\ref{sec:comparison} and adds the
@@ -863,7 +853,6 @@ photos right. Code and run artefacts: \url{https://github.com/LaGuadana/country-
 \item Haas, Lukas, et al. ``PIGEON: Predicting Image Geolocations.'' \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, 2024.
 \item Hays, James, and Alexei A. Efros. ``IM2GPS: Estimating Geographic Information from a Single Image.'' \emph{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, 2008, pp. 1--8.
 \item He, Kaiming, et al. ``Deep Residual Learning for Image Recognition.'' \emph{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, 2016, pp. 770--78.
-\item Kaufman, Shachar, et al. ``Leakage in Data Mining: Formulation, Detection, and Avoidance.'' \emph{ACM Transactions on Knowledge Discovery from Data}, vol. 6, no. 4, 2012, article 15.
 \item Krackhardt, David. ``QAP Partialling as a Test of Spuriousness.'' \emph{Social Networks}, vol. 9, no. 2, 1987, pp. 171--86.
 \item Luk\'a\v{s}, Jan, et al. ``Digital Camera Identification from Sensor Pattern Noise.'' \emph{IEEE Transactions on Information Forensics and Security}, vol. 1, no. 2, 2006, pp. 205--14.
 \item Mayer, Thierry, and Soledad Zignago. ``Notes on CEPII's Distances Measures: The GeoDist Database.'' \emph{CEPII Working Paper}, no. 2011-25, 2011.
