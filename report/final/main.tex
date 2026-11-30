@@ -70,10 +70,9 @@ learns country cues that transfer to photographers it has never seen. On 32 coun
 we split photographers rather than images between training and test and compare unseen photographers with
 new trips of seen ones. Over three runs, an end-to-end fine-tuned ResNet-18 reaches 31.8 to 32.1\% balanced
 accuracy on unseen photographers (chance 3.1\%) but 5.2 to 6.7\pp\ more on familiar ones, and 10.0\pp\ more
-when trained from scratch. This photographer gap is absent from frozen ImageNet features, grows with a
-photographer's training images far beyond what a frozen model shows for the same people, is largely carried
-by retrieving their other photos, and is local, at 8 to 10\pp\ within 25\,km of their training trips and none
-beyond 100\,km. Removing the camera fingerprint during training (blanking the bonnet band, compression and
+when trained from scratch. Frozen ImageNet features show no such gap. The gap grows with the number of a photographer's
+images the network saw in training, comes mostly from matching their other photos, and is local, reaching
+8 to 10\pp\ within 25\,km of their training trips and vanishing beyond 100\,km. Removing the camera fingerprint during training (blanking the bonnet band, compression and
 colour jitter) shrinks the gap by 1.8 to 4.0\pp\ in every run at a cost of about 3\pp, because the same
 pixels also show the road. The network learns countries, but part of its accuracy on familiar photographers
 comes from recognising where, and with what camera, they drive.
