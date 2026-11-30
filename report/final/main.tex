@@ -782,18 +782,6 @@ number of photographers and $N_{\text{eff}}$ fixed, since they also affect accur
 correlation with bootstrap CIs or a regression with at most three predictors is the most the data support, and
 the result describes a pattern, not a cause.
 
-\subsubsection{Per country pair (496 pairs)}
-The stronger test uses pairs and asks whether two countries are confused more often when their buildings look
-alike, even at the same distance apart. For each of the 496 pairs, we would regress how often the model mixes
-up the two countries (averaged over both directions of the confusion matrix) on their distance and a shared
-land border, both already computed for Table~\ref{tab:errors}, and on how differently their buildings look,
-measured as the distance between their distributions of the architectural descriptors above. Shared driving
-side and, more tentatively, a common language, EU membership and road-sign convention would enter as controls.
-Confusion that rises with architectural similarity once distance is held fixed would show that the network
-confuses countries because they look alike, not only because they are near. Since each country appears in 31
-pairs, p-values would come from a permutation test that shuffles the country labels rather than from ordinary
-regression.
-
 \subsubsection{Cultural and political variables}
 These reach an image only through visible correlates, such as sign conventions and, at higher resolution,
 script, and wealth indicators describe infrastructure, not people, which the write-up must make clear. With
