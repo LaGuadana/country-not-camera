@@ -65,20 +65,18 @@ Fall 2026--2027
 \end{titlepage}
 
 \section*{Abstract}
-Can a convolutional neural network trained on crowd-sourced street-level imagery recognise countries in
-photos by people it has never seen, or does it partly recognise the people? On 32 countries of
-OpenStreetView-5M, we split photographers rather than images between training and test, and compare
-accuracy on unseen photographers with accuracy on new trips of photographers seen in training. Over
-three runs, an end-to-end fine-tuned ResNet-18 reaches 31.8 to 32.1\% balanced accuracy on unseen
-photographers (chance 3.1\%), but 5.2 to 6.7\pp\ more on familiar ones, and 10.0\pp\ more when trained
-from scratch. This gap is absent from frozen ImageNet features, rises with the number of a photographer's
-images in training, is largely explained by retrieving the same photographer's other photos, and is local:
-8 to 10\pp\ within 25\,km of the photographer's training trips and none beyond 100\,km. Removing the
-camera fingerprint during training (blanking the bonnet band, compression and colour jitter) shrinks the
-gap by 1.8 to 4.0\pp\ in every run but costs about 3\pp\ on unseen photographers, because the same pixels
-also show the road. The
-network learns countries, but part of its accuracy on familiar photographers comes from recognising where
-and with what camera they drive.
+Can a convolutional neural network trained on crowd-sourced street imagery recognise countries in photos
+by people it has never seen, or does it partly recognise the people? On 32 countries of OpenStreetView-5M,
+we split photographers rather than images between training and test and compare unseen photographers with
+new trips of seen ones. Over three runs, an end-to-end fine-tuned ResNet-18 reaches 31.8 to 32.1\% balanced
+accuracy on unseen photographers (chance 3.1\%) but 5.2 to 6.7\pp\ more on familiar ones, and 10.0\pp\ more
+when trained from scratch. This photographer gap is absent from frozen ImageNet features, grows with a
+photographer's training images far beyond what a frozen model shows for the same people, is largely carried
+by retrieving their other photos, and is local: 8 to 10\pp\ within 25\,km of their training trips and none
+beyond 100\,km. Removing the camera fingerprint during training (blanking the bonnet band, compression and
+colour jitter) shrinks the gap by 1.8 to 4.0\pp\ in every run at a cost of about 3\pp, because the same
+pixels also show the road. The network learns countries, but part of its accuracy on familiar photographers
+comes from recognising where, and with what camera, they drive.
 
 \section{Introduction}
 \subsection{Research question}
@@ -87,42 +85,39 @@ street-level imagery (OpenStreetView-5M) learn country-discriminative visual fea
 beyond the photographers seen during training?
 
 \subsection{Motivation}
-GeoGuessr is an online geography game that drops players into a random street-view location and
-challenges them to guess where it is (\emph{GeoGuessr}). As travel enthusiasts who grew up as
-third-culture individuals, we have always been intrigued by different countries, and became interested in
-how neural networks can identify trends in dash-camera images from across the world. Crowd-sourced data
-raise a question that benchmark accuracy hides: \emph{whose} images does a model recognise? Photos by
-one photographer share the bonnet, windscreen reflections and colour profile of one camera (Luk\'a\v{s}
-et al.), so a model can score well by recognising photographers rather than countries, a known form of
-shortcut learning (Geirhos et al.; Torralba and Efros; Zech et al.).
+GeoGuessr is an online game that drops players into a random street-view location and asks where it is
+(\emph{GeoGuessr}). As travel enthusiasts who grew up as third-culture individuals, we wondered whether
+neural networks find the same country trends in dash-camera images. Crowd-sourced data raise a question
+that benchmark accuracy hides: \emph{whose} images does a model recognise? Photos by one photographer share
+the bonnet, windscreen reflections and colour profile of one camera (Luk\'a\v{s} et al.), so a model can
+score well by recognising photographers rather than countries, a known shortcut (Geirhos et al.; Torralba
+and Efros; Zech et al.).
 
 \subsection{Related work}
 \subsubsection{Image geolocation}
-Early work treated geolocation as retrieval: IM2GPS matched a photo to its
-nearest geotagged neighbours using hand-crafted colour, texture and scene features (Hays and Efros), and
-Doersch et al. mined the small discriminative elements, such as balconies, windows and street signs, that
-make one city look different from another, showing that much of a place's identity lies in fine detail.
-PlaNet recast the problem as classification over geographic cells with a CNN trained on a very large
-collection of geotagged photos (Weyand et al.), and Vo et al. revisited IM2GPS with deep features, finding
-that retrieval remains competitive with classification. Recent systems build on large image--text
-pretraining: GeoCLIP aligns images with GPS coordinates in a CLIP-style embedding (Vivanco Cepeda et al.),
-and PIGEON reaches about 92\% country accuracy on Street View and beats top GeoGuessr players (Haas et al.).
+Early work treated geolocation as retrieval: IM2GPS matched a photo to its nearest geotagged neighbours by
+hand-crafted colour, texture and scene features (Hays and Efros), and Doersch et al. showed that much of a
+city's identity lies in small elements such as balconies, windows and signs. PlaNet recast the task as
+classification over geographic cells with a CNN (Weyand et al.), Vo et al. found retrieval with deep
+features still competitive, and recent systems build on image--text pretraining: GeoCLIP aligns images with
+GPS coordinates in a CLIP-style embedding (Vivanco Cepeda et al.), and PIGEON reaches about 92\% country
+accuracy on Street View, beating top GeoGuessr players (Haas et al.).
 
 \subsubsection{OpenStreetView-5M}
-Astruc et al. built OSV-5M from Mapillary as an open, geographically diverse
-benchmark of 5.1M street-level images and compared classification, regression and hybrid models on several
-backbones; their best model, a fine-tuned ViT-L/14, reaches 68.0\% country accuracy against 48.9\% for human
-players. Their train/test split separates images by location and by sequence but not by photographer, and
-the authors note that the same vehicle can appear in both sets. To our knowledge, OSV-5M results are reported on this split only, so the share of accuracy due to recognising photographers is unmeasured.
+Astruc et al. built OSV-5M from Mapillary as an open, geographically diverse benchmark of 5.1M street-level
+images; their best model, a fine-tuned ViT-L/14, reaches 68.0\% country accuracy against 48.9\% for humans.
+Their split separates images by location and sequence but not by photographer, and the authors note that
+the same vehicle can appear in training and test. To our knowledge, OSV-5M results exist for this split only,
+so the share of accuracy due to recognising photographers is unmeasured.
 
 \subsubsection{Shortcuts and leakage}
-Models trained on one dataset exploit its idiosyncrasies (Torralba and
-Efros), and deep networks prefer such shortcuts whenever they separate the training data (Geirhos et al.).
-The closest analogue to our setting is the pneumonia detector of Zech et al., which partly recognised the
-hospital a radiograph came from rather than the disease and generalised worse to other hospitals; a
-photographer's camera plays the role of the hospital. The standard remedy is to keep groups of correlated
-samples on one side of the split, as grouped cross-validation does (Roberts et al.), and to guard against
-information leaking from training to evaluation (Kaufman et al.). Camera identity is known to be recoverable from images, down to the sensor's noise pattern (Luk\'a\v{s} et al.).
+Models exploit the idiosyncrasies of their dataset (Torralba and Efros) and prefer shortcuts whenever these
+separate the training data (Geirhos et al.). The closest analogue is the pneumonia detector of Zech et al.,
+which partly recognised the hospital rather than the disease and generalised worse to other hospitals; here
+a photographer's camera plays the hospital. The standard remedies are to keep correlated samples on one side
+of the split, as grouped cross-validation does (Roberts et al.), and to prevent leakage from training to
+evaluation (Kaufman et al.). Camera identity is recoverable from images down to the sensor's noise pattern
+(Luk\'a\v{s} et al.).
 
 \subsubsection{Our contribution}
 Rather than maximising accuracy, we measure how much of a country
@@ -130,41 +125,37 @@ classifier's accuracy survives for photographers it has never seen, explain wher
 from, and test whether removing camera cues reduces it, using a small model trained on our own hardware.
 
 \subsection{Building on the proposal and progress report}
-This report continues our proposal and progress report, whose content is revised up to
-Section~\ref{sec:comparison} and extended with the figures our feedback asked for. The progress report
-planned an end-to-end $\{$ImageNet, scratch$\}\times\{$standard, fingerprint removal$\}$ design, a wider
-probe refit, Grad-CAM and, time permitting, trip aggregation. All four are done
-(Sections~\ref{sec:fpmethod}, \ref{sec:fp}, \ref{sec:gradcam} and~\ref{sec:trips}). We also train the
-ImageNet pair three times, separate the two parts of fingerprint removal, add a test-time control, and,
-following the feedback, analyse which countries are hard and why (Sections~\ref{sec:countries}--\ref{sec:errors})
-and where the photographer gap comes from (Section~\ref{sec:gap}).
+This report revises our proposal and progress report up to Section~\ref{sec:comparison} and adds the
+figures our feedback asked for. All four items the progress report planned are done: the end-to-end
+$\{$ImageNet, scratch$\}\times\{$standard, fingerprint removal$\}$ design (Sections~\ref{sec:fpmethod}
+and~\ref{sec:fp}), a wider probe refit, Grad-CAM (Section~\ref{sec:gradcam}) and trip aggregation
+(Section~\ref{sec:trips}). We also repeat the ImageNet pair three times, separate the two parts of fingerprint
+removal, add a test-time control and, following the feedback, analyse which countries are hard
+(Sections~\ref{sec:countries}--\ref{sec:errors}) and where the photographer gap comes from
+(Section~\ref{sec:gap}).
 
 \section{Data}\label{sec:data}
 \subsection{Dataset explanation and justification}
-We use OpenStreetView-5M, a crowd-sourced Mapillary collection of 4.89M training and 210k test images
-from 225 countries (CC BY-SA 4.0) (Astruc et al.). Each image comes with GPS coordinates, country,
-capture time, sequence (trip) and photographer IDs. We chose it because it covers all continents, nearly
-all images are forward-facing road views from a consistent viewpoint, and the photographer IDs let us
-measure photographer concentration and build a photographer-disjoint split.
+We use OpenStreetView-5M, a crowd-sourced Mapillary collection of 4.89M training and 210k test images from
+225 countries (CC BY-SA 4.0; Astruc et al.), each with GPS coordinates, country, capture time, sequence
+(trip) and photographer IDs. It covers all continents, nearly all images are forward-facing road views, and
+the photographer IDs let us measure photographer concentration and build a photographer-disjoint split.
 
 \subsection{Exploratory data analysis}
-The training set is imbalanced at two levels (Figures~\ref{fig:eda_countries}
-and~\ref{fig:eda_photographers}). By country, the United States accounts for 24.9\% of images and the ten
-largest countries for 58.3\%, and counts fall by six orders of magnitude to the rarest countries; 58
-countries have at least 10{,}000 training images. By photographer, the median photographer supplied 8
-images, while the top 100 of 20{,}394 supplied 45.7\% and the top 1{,}000 81\%. The effective number of
-photographers, $N_{\text{eff}}=1/\sum_i p_i^2$ with $p_i$ photographer $i$'s share of a country's images, is
-unrelated to a country's size: 14 for the United States despite 1.2M images and 2{,}500 photographers, 86
-for Germany with a quarter of the images, and 1.1 for Pakistan, where one photographer took 95\% of the
-images. Size thus says little about how many independent viewpoints a country's data contain, which is what
-matters for learning the country rather than a few dominant cameras, so we select countries by
-photographers, not images. Finally, 98.2\% of the official test images come from photographers who also
-appear in training, so we use only the official training split and build our own photographer-disjoint
-evaluation.
+The training set is imbalanced twice (Figures~\ref{fig:eda_countries} and~\ref{fig:eda_photographers}).
+The United States holds 24.9\% of images and the ten largest countries 58.3\%, with counts falling by six
+orders of magnitude to the rarest. The median photographer supplied 8 images, while the top 100 of 20{,}394
+supplied 45.7\% and the top 1{,}000 81\%. The effective number of photographers,
+$N_{\text{eff}}=1/\sum_i p_i^2$ with $p_i$ photographer $i$'s share of a country's images, is unrelated to
+size: 14 for the United States despite 1.2M images, 86 for Germany with a quarter of them, and 1.1 for
+Pakistan, where one photographer took 95\%. Since independent viewpoints, not images, teach a country rather
+than a few cameras, we select countries by photographers. And because 98.2\% of the official test images
+come from photographers also in training, we use only the official training split and build our own
+photographer-disjoint evaluation.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.78\textwidth]{fig_a_country_counts}
+\includegraphics[width=0.70\textwidth]{fig_a_country_counts}
 \caption{Country imbalance in the OSV-5M training split. Left: the 30 countries with most images (log
 scale). Right: images per country for all 222 countries against their rank; the ten largest hold 58.3\% of
 the 4.89M images.}
@@ -173,7 +164,7 @@ the 4.89M images.}
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.85\textwidth]{fig_photographers}
+\includegraphics[width=0.78\textwidth]{fig_photographers}
 \caption{Photographer concentration in the OSV-5M training split (photographers with an ID). (a)
 Cumulative share of training images by photographers ranked by size: the top 100 supply 46\%. (b) For the
 58 countries with at least 10{,}000 images, the effective number of photographers $1/\sum_i p_i^2$ against
@@ -181,11 +172,11 @@ the number of images: large countries are not necessarily diverse.}
 \label{fig:eda_photographers}
 \end{figure}
 
-Figure~\ref{fig:samephoto} shows what a photographer's camera fingerprint looks like. Each row holds four
-photos by one photographer, each from a different trip and a different road. The first photographer's
-images all carry the same timestamp overlay along the bottom edge, the second's show the same white
-bonnet, and the third's share a lens, mount and framing that put the horizon low and fill most of the frame
-with sky. None says anything about the country, yet each is constant within a photographer and, since most photographers drive in one country, perfectly predicts the training label.
+Figure~\ref{fig:samephoto} shows what a camera fingerprint looks like: four photos per photographer, each
+from a different trip and road. One photographer's images carry the same timestamp overlay, another's the
+same white bonnet, a third's the same lens and framing with a low horizon. None says anything about the
+country, yet each is constant within a photographer and, since most photographers drive in one country,
+perfectly predicts the training label.
 
 \begin{figure}[!htbp]
 \centering
@@ -198,25 +189,23 @@ CC BY-SA 4.0.}
 \end{figure}
 
 \subsection{Subset, splits and preprocessing}
-We keep the 32 countries with at least 200 photographers. Photographers are assigned 70/10/20 to
-training, validation and test, stratified by each photographer's main country. Inside the training
-photographers, whole groups of images linked by the same sequence or the same photographer-specific
-$0.1^\circ$ cell ($\approx$11\,km) are held out as \vsh\ and \tsh: new trips and places by photographers the
-model has seen. Per split and country, a fixed budget is filled by water-filling. If photographer $i$ has
-$n_i$ eligible images and the budget is $B$ images, every photographer receives
+We keep the 32 countries with at least 200 photographers and assign photographers 70/10/20 to training,
+validation and test, stratified by their main country. Within the training photographers, whole sequences
+and photographer-specific $0.1^\circ$ cells ($\approx$11\,km) are held out as \vsh\ and \tsh: new trips and
+places by photographers the model has seen. Per split and country, a fixed budget $B$ is filled by
+water-filling: a photographer with $n_i$ eligible images receives
 \begin{equation}
 \min(n_i, c^\ast)\ \text{images, where}\quad c^\ast=\max\Big\{c\in\mathbb{N}:\ \sum_i \min(n_i, c)\le B\Big\},
 \end{equation}
-and the few remaining slots, $B-\sum_i\min(n_i,c^\ast)$, go one each to randomly chosen photographers with
-$n_i>c^\ast$. The cap $c^\ast$ is the largest one the budget allows, so the budget is spread over as many
-photographers as possible and no photographer can dominate a country; within a photographer, images are taken
-round-robin over its trips (Table~\ref{tab:data}).
+and the remaining $B-\sum_i\min(n_i,c^\ast)$ slots go one each to random photographers with $n_i>c^\ast$.
+The cap is the largest the budget allows, so images are spread over as many photographers as possible and
+none can dominate a country; within a photographer, images are taken round-robin over trips
+(Table~\ref{tab:data}).
 
-The selection script checks that no photographer is shared between training,
-validation and test and that no sequence is shared between training and any evaluation split. Images
-are centre-cropped to 4:3, since the aspect ratio (4:3 or 16:9) is itself a camera property, and stored
-at $128\times170$ pixels. Single images are fetched from the remote archives by HTTP range requests, so
-the 139{,}696-image subset takes 1.0\,GB instead of about 245\,GB of archives.
+The selection script verifies that no photographer is shared between training, validation and test and no
+sequence between training and any evaluation split. Images are centre-cropped to 4:3, since the aspect ratio
+is itself a camera property, stored at $128\times170$ pixels and fetched by HTTP range requests, so the
+139{,}696-image subset takes 1.0\,GB instead of about 245\,GB of archives.
 
 \begin{table}[!htbp]
 \centering\small
@@ -251,94 +240,91 @@ test answers the research question; the photographer gap
 \end{equation}
 measures how much accuracy depends on having seen the photographer.
 
-Images by one photographer are correlated, and treating them as independent would make confidence intervals too narrow, so we use a cluster bootstrap (Field and Welsh). If an evaluation set contains $M$
-photographers, one bootstrap draw samples $M$ photographers with replacement; photographer $g$ is drawn $w_g$
-times, $(w_1,\dots,w_M)\sim\mathrm{Multinomial}(M;\tfrac1M,\dots,\tfrac1M)$, every image of photographer $g$
-receives weight $w_g$, and BA is recomputed with these weights. Repeating this $R=1{,}000$ times gives draws
-$\mathrm{BA}^{(1)},\dots,\mathrm{BA}^{(R)}$, and the 95\% confidence interval (CI) is their 2.5th to 97.5th
-percentile. Test and \tsh\ have no photographers in common and are resampled independently, so the CI of
-$\Delta$ comes from the differences $\mathrm{BA}^{(r)}(\text{\tsh})-\mathrm{BA}^{(r)}(\text{test})$. To
-compare two models $A$ and $B$ on the same images we use \emph{paired} draws: both are scored on the same
-resampled photographers, and the CI of the change comes from $d^{(r)}=\mathrm{BA}^{(r)}_B-\mathrm{BA}^{(r)}_A$.
-Because $\mathrm{Var}(d)=\mathrm{Var}(\mathrm{BA}_A)+\mathrm{Var}(\mathrm{BA}_B)-2\,\mathrm{Cov}(\mathrm{BA}_A,\mathrm{BA}_B)$
-and two models tend to find the same photographers easy or hard, the covariance is large and positive, so a
-paired comparison detects differences far smaller than the width of either model's own interval.
+Images by one photographer are correlated, so treating them as independent would make confidence intervals
+too narrow; we therefore use a cluster bootstrap (Field and Welsh). With $M$ photographers in an evaluation
+set, each draw samples $M$ photographers with replacement,
+$(w_1,\dots,w_M)\sim\mathrm{Multinomial}(M;\tfrac1M,\dots,\tfrac1M)$, weights every image of photographer $g$
+by $w_g$ and recomputes BA; the 95\% confidence interval (CI) is the 2.5th to 97.5th percentile of $R$ draws
+($R=2{,}000$ for model comparisons, 1{,}000 for subgroup analyses). Test and \tsh\ share no photographers and
+are resampled independently, so the CI of $\Delta$ comes from the per-draw differences. Two models scored on
+the same images are compared with \emph{paired} draws on the same resampled photographers: since
+$\mathrm{Var}(d)=\mathrm{Var}(\mathrm{BA}_A)+\mathrm{Var}(\mathrm{BA}_B)-2\,\mathrm{Cov}(\mathrm{BA}_A,\mathrm{BA}_B)$
+and models find the same photographers easy or hard, the covariance is large and positive, and a paired
+comparison detects differences far smaller than either model's own interval.
 
-Photographer splitting follows from what generalisation means here. A random split of images assumes
-independent and identically distributed data, but images by one photographer share a camera, a car and a set
-of roads, so such a split would put near-copies of training images in the test set. Splitting by
-photographer, as grouped cross-validation does with clustered data (Roberts et al.), estimates
-generalisation to new photographers, and $\Delta$ is then a generalisation gap measured between two test
-distributions that differ only in whether the photographer was seen.
+Splitting by photographer follows from what generalisation means here. A random image split assumes
+independent, identically distributed data, but a photographer's images share a camera, a car and roads, so it
+would place near-copies of training images in the test set. A photographer split, like grouped
+cross-validation for clustered data (Roberts et al.), estimates generalisation to new photographers, and
+$\Delta$ becomes a generalisation gap between two test distributions that differ only in whether the
+photographer was seen.
 
 \subsection{Models}
 All CNNs are ResNet-18 (He et al.): a $7\times7$ stem and four stages of residual blocks ending in a
-512-dimensional feature (a $4\times6$ map average-pooled at our input size), dropout 0.2 and a 32-way
-output layer (11.2M parameters). Images are never flipped, because mirroring swaps the driving side.
-Every trained model, from the linear probe to the end-to-end network, minimises the same loss, the
-multinomial cross-entropy between the predicted class probabilities (a softmax over 32 scores) and the true
-country; the networks do so by stochastic gradient descent on mini-batches. The models are ordered by how many parameters are fitted to the training photographers, from none (the classical baseline only stores images and fits PCA) to all 11.2M; along this axis we expect accuracy and the risk of fitting photographer-specific detail to grow together.
+512-dimensional feature (a $4\times6$ map average-pooled at our input size), dropout 0.2 and a 32-way output
+layer, 11.2M parameters in all. Images are never flipped, since mirroring swaps the driving side. Every
+trained model minimises the multinomial cross-entropy between the softmax over 32 scores and the true country,
+the networks by stochastic gradient descent on mini-batches. The models are ordered by how many parameters
+they fit to the training photographers, from none (the classical baseline only stores images and fits PCA)
+to all 11.2M; along this axis we expect accuracy and the risk of learning photographer-specific detail to
+grow together.
 \begin{enumerate}[label=(\arabic*),leftmargin=*]
-\item \emph{Classical baseline} (Hays and Efros): HSV colour histogram and HOG features (Dalal and
-Triggs), 2{,}268 dimensions, projected by principal component analysis (PCA) onto the 256 directions of
-largest variance, since distances lose meaning in high dimensions (the curse of dimensionality), and
-classified by distance-weighted 15-nearest neighbours (cosine), a non-parametric rule, on 9{,}600 training
-images.
-\item \emph{Linear probe}: multinomial logistic regression with an $L_2$ (ridge) penalty on frozen
-ImageNet features (Deng et al.) of another random sample of 9{,}600 training images (938 shared with the
-classical gallery), a convex problem solved by L-BFGS: only the linear output layer is fitted, so the
-representation itself cannot adapt to the training photographers.
-\item \emph{Partial fine-tune}: from the probe, the last two stages and the output layer are trained on
-the 101{,}578 training images on a laptop CPU (stem and stages 1--2 frozen).
-\item \emph{More data}: model (3) continues on three further chunks of about 87k images each (the selected
-checkpoint saw 346k distinct images). The final chunk is our released checkpoint.
-\item \emph{End-to-end fine-tune}: all layers of the ImageNet ResNet-18 trained on the 101{,}578
-training images on a laptop GPU, \emph{once with and once without fingerprint removal}, otherwise
-identical (same seed, data order and schedule). We train three such pairs: run 0 and seeds 1 and 2.
-\item \emph{$k$-NN on learned features} of (2) and (4): tests whether predictions rely on retrieving
-the same photographer.
-\item \emph{From scratch}: the network and data of (5) from random initialisation, with and without
-fingerprint removal (seed 1), to test whether a network without pretrained features leans more on the camera.
+\item \emph{Classical baseline} (Hays and Efros): HSV colour histograms and HOG features (Dalal and Triggs),
+2{,}268 dimensions, projected by principal component analysis (PCA) onto 256 directions, since distances lose
+meaning in high dimensions, and classified by distance-weighted 15-nearest neighbours (cosine) over 9{,}600
+training images.
+\item \emph{Linear probe}: $L_2$-penalised multinomial logistic regression, solved by L-BFGS, on frozen
+ImageNet features (Deng et al.) of another random 9{,}600 training images (938 shared with the classical
+gallery); only the output layer is fitted, so the representation cannot adapt to the training photographers.
+\item \emph{Partial fine-tune}: from the probe, the last two stages and the output layer are trained on the
+101{,}578 training images on a laptop CPU.
+\item \emph{More data}: model (3) continues on three further chunks of about 87k images; the selected
+checkpoint saw 346k distinct images and is our released checkpoint.
+\item \emph{End-to-end fine-tune}: all layers of the ImageNet ResNet-18, trained on a laptop GPU \emph{with
+and without fingerprint removal} but otherwise identically (same seed, data order and schedule), in three
+pairs: run 0 and seeds 1 and 2.
+\item \emph{$k$-NN on learned features} of (2) and (4), to test whether predictions rely on retrieving the
+same photographer.
+\item \emph{From scratch}: model (5) from random initialisation, with and without fingerprint removal
+(seed 1), to test whether a network without pretrained features leans more on the camera.
 \end{enumerate}
 
 \subsection{Removing the camera fingerprint}\label{sec:fpmethod}
-The proposal planned to mask pixels that stay constant across a photographer's photos, but no pixel had
-an across-photo standard deviation below 15 for any of the 60 largest photographers: bonnets reflect the
-sky, photographers change cars and mounts, and the most stable regions were road, snow and sky, which are
-country cues. Fingerprint removal therefore blanks the bottom 20\% of every image to the ImageNet mean
-colour (blanking rather than cropping keeps the geometry fixed) and, during training, re-encodes images
-as JPEG at quality 30--95 and jitters white balance ($\pm15\%$), brightness, contrast and saturation
-($\pm25\%$), but not hue, since road-marking colour is a country cue. We also apply the blanking to
-trained standard models \emph{at test time only}, which needs no retraining, and, as a control, blank the
-top 20\% instead, an equal area of mostly sky. On seed 1 we train with each part alone: blanking only, and
-JPEG and colour jitter only.
+The proposal planned to mask pixels that stay constant across a photographer's photos, but no pixel had an
+across-photo standard deviation below 15 for any of the 60 largest photographers: bonnets reflect the sky,
+photographers change cars and mounts, and the most stable regions were road, snow and sky, which are country
+cues. Fingerprint removal therefore blanks the bottom 20\% of every image to the ImageNet mean colour, keeping
+the geometry fixed, and during training re-encodes images as JPEG at quality 30--95 and jitters white balance
+($\pm15\%$), brightness, contrast and saturation ($\pm25\%$), but not hue, since road-marking colour is a
+country cue. We also blank the inputs of trained standard models \emph{at test time only}, with the top
+20\% (an equal area of mostly sky) as a control, and on seed 1 train with each part alone.
 
-In terms of regularisation, fingerprint removal is data augmentation: instead of penalising the weights,
-it makes the cheapest features of a photographer's camera unreliable and pushes the network towards
-camera-invariant features. Like any regulariser it trades variance for bias, since every imposed
-invariance also deletes whatever country information the removed pixels or colours carried.
+In regularisation terms, fingerprint removal is data augmentation: rather than penalising weights, it makes
+the cheapest camera features unreliable and pushes the network towards camera-invariant ones. Like any
+regulariser it trades variance for bias, since each imposed invariance also deletes the country information
+the removed pixels or colours carried.
 
 \subsection{Training configuration}\label{sec:config}
-Table~\ref{tab:config} summarises the training configuration of all models.
-For the probe, raising the $L_2$ penalty from $10^{-4}$ to $10^{-2}$ lowers training accuracy from 48.7\%
-to 34.3\% but raises validation accuracy from 12.8\% to 16.7\%, a clear bias--variance trade-off; a
-refit on a wider grid ($10^{-4}$ to 1) places the optimum inside it, at 0.03, and changes test accuracy by
-only $+0.6$\pp. For the
-end-to-end runs, the training script's default (0.02 per 256, ten times more for the new output layer) overshot: the training loss rose from 3.6 to above 5 and accuracy fell to chance. A rate of 0.01 for all layers with a one-epoch warm-up, which keeps the new layer's large early gradients from disturbing the pretrained weights, trained stably. Seeds 1
-and 2 ran the planned 8 epochs one run at a time. Run 0 trained its pair concurrently, which made the 16\,GB
-laptop swap (13--21 minutes per epoch instead of 4.5), so after epoch 4 both runs were resumed one after the
-other with the cosine schedule shortened to 6 epochs; the learning rate dropped in one step at the restart,
-from about 0.0062 to 0.0034, identically for both, so the pair stays comparable. The from-scratch runs use
-the training script's defaults for random initialisation (60 epochs, 0.2 per 256, three warm-up epochs).
+Table~\ref{tab:config} summarises the configurations. For the probe, raising the $L_2$ penalty from
+$10^{-4}$ to $10^{-2}$ lowers training accuracy from 48.7\% to 34.3\% but raises validation accuracy from
+12.8\% to 16.7\%, a clear bias--variance trade-off; a wider grid ($10^{-4}$ to 1) puts the optimum inside
+it, at 0.03, and changes test accuracy by only $+0.6$\pp. For the end-to-end runs, the training script's
+default rate (0.02 per 256, ten times more for the new output layer) overshot: the loss rose from 3.6 to
+above 5 and accuracy fell to chance. A rate of 0.01 for all layers with a one-epoch warm-up, which keeps the
+new layer's large early gradients from disturbing the pretrained weights, trained stably. Seeds 1 and 2 ran
+the planned 8 epochs; run 0 trained its pair concurrently, which made the 16\,GB laptop swap, so after epoch
+4 both runs were resumed one at a time with the cosine schedule shortened to 6 epochs. The learning rate
+dropped in one step at the restart, from about 0.0062 to 0.0034, identically for both, so the pair stays
+comparable. The from-scratch runs use the script's defaults for random initialisation (60 epochs, 0.2 per
+256, three warm-up epochs).
 
-Feasibility shaped most of these choices. Once the data fitted in 1.0\,GB, the binding constraint was compute: on a 4-core laptop CPU, ResNet-18 trains at about 10 images/s
-(17 with the first stages frozen), so a 30-epoch end-to-end fine-tune on 101k images would take about 3.5
-days per run, which is why models (3) and (4) froze the first layers. On a laptop GPU (Apple M5) the same
-network trains at about 550 images/s, an epoch takes 4.5 minutes and an end-to-end run about half an hour.
-Hyperparameters were tuned on val only: $k$ and the distance of the $k$-NN baseline, the $L_2$ penalty of
-the probe, and the epoch at which each network is kept. For the CNNs we used standard fine-tuning settings
-instead of a grid search, which our compute did not allow; the one change, the end-to-end learning rate,
-followed a failed trial judged on the training loss. Test and \tsh\ were never used for any choice.
+Compute shaped most choices. A laptop CPU trains ResNet-18 at about 10 images/s (17 with the first stages
+frozen), so a 30-epoch end-to-end run on 101k images would take about 3.5 days, which is why models (3) and
+(4) froze the first layers; a laptop GPU (Apple M5) trains at about 550 images/s, half an hour per
+end-to-end run. Hyperparameters were tuned on val only: $k$ and the distance of the $k$-NN baseline, the
+probe's $L_2$ penalty and each network's epoch. For the CNNs, standard fine-tuning settings replaced a grid
+search our compute did not allow; the one change, the end-to-end learning rate, followed a failed trial
+judged on training loss. Test and \tsh\ were never used for any choice.
 
 \begin{table}[!htbp]
 \centering\small
@@ -364,9 +350,9 @@ Hardware, time & CPU, $\approx$7 min & 4-core CPU, 7.7\,h & CPU, $\approx$1.8\,h
 {\let\FloatBarrier\relax\section{Results}}
 \subsection{Preliminary results: pilot study}
 Before building the 32-country subset, we balanced the ten most frequent countries of one OSV-5M shard to
-162 images each and compared photographers shared or disjoint between training and test
-(Table~\ref{tab:pilot}). Both models lose close to half their accuracy once photographers are disjoint;
-recall for Australia, where most images come from one photographer, drops from 81\% to 19\%. This made a
+162 images each and compared shared with disjoint photographers between training and test
+(Table~\ref{tab:pilot}). Both models lose about half their accuracy once photographers are disjoint, and
+recall for Australia, where one photographer took most images, drops from 81\% to 19\%; this made a
 photographer-disjoint protocol the basis of our comparison.
 
 \begin{table}[!htbp]
@@ -425,29 +411,30 @@ Model & test & \tsh & $\Delta$ (pp) & top-2 & top-3 \\
 
 \subsection{Model comparison}\label{sec:comparison}
 Table~\ref{tab:main} and Figure~\ref{fig:scaling} (left) summarise the comparison. The classical baseline
-reaches 5.6\% BA, less than twice chance, with errors a median 6{,}253\,km from the predicted country.
-Frozen ImageNet features more than double this (13.5\%), and fine-tuning the upper network doubles it
-again (28.7\%): the median error distance falls from 5{,}545 to 2{,}438\,km and top-3 accuracy rises
-from 29.4\% to 51.1\%. The 15-NN classifier on the same features shows the same jump (9.7\% to 25.3\%):
-fine-tuning reorganises the feature space so that images of one country lie close together.
+reaches 5.6\% BA, less than twice chance, with errors a median 6{,}253\,km from the predicted country. Frozen
+ImageNet features more than double this (13.5\%), and fine-tuning the upper network doubles it again
+(28.7\%), cutting the median error from 5{,}545 to 2{,}438\,km and raising top-3 accuracy from 29.4\% to
+51.1\%. A 15-NN classifier on the same features makes the same jump (9.7\% to 25.3\%): fine-tuning
+reorganises the feature space so that images of one country lie together.
 
-Training all layers end to end on 101{,}578 images reaches 31.8 to 32.1\% on unseen photographers over three
-runs, about 1\pp\ above the final partially fine-tuned model that saw 3.4 times more images (paired $+1.2$\pp\
-[0.4, 2.0] for run 0, $+1.1$\pp\ [0.3, 1.9] for seed 1). Its gap, $+5.2$ to $+6.7$\pp, is not reliably smaller
-than that model's $+7.4$\pp: the paired change is $-2.2$\pp\ [$-3.4$, $-1.0$] for run 0 but $-0.6$\pp\
-[$-1.9$, 0.5] for seed 1. The two models also differ in trainable layers, class weights, schedule and the
-draw of the training split, so this is an observation, not a controlled test of data quantity. From
-scratch, the same network reaches 28.8\%, 2.9\pp\ below ImageNet initialisation, with a gap of $+10.0$\pp.
+Training all layers end to end on 101{,}578 images reaches 31.8 to 32.1\% over three runs, about 1\pp\ above
+the final partially fine-tuned model that saw 3.4 times more images (paired $+1.2$\pp\ [0.4, 2.0] for run 0,
+$+1.1$\pp\ [0.3, 1.9] for seed 1). Its gap, $+5.2$ to $+6.7$\pp, is not reliably smaller than that model's
+$+7.4$\pp\ (paired change $-2.2$\pp\ [$-3.4$, $-1.0$] for run 0, $-0.6$\pp\ [$-1.9$, 0.5] for seed 1), and
+the two also differ in trainable layers, class weights, schedule and training draw, so this is an
+observation, not a controlled test of data quantity. From scratch, the network reaches 28.8\%, 2.9\pp\ below
+ImageNet initialisation, with a gap of $+10.0$\pp.
 
-The photographer gap behaves differently. It is within 1\pp\ of zero for the probe, whose training sample
-includes the photographers of 84\% of \tsh\ images (the classical gallery includes those of only 10\%, so
-its gap is uninformative), $+5.8$\pp\ after fine-tuning and $+7.4$\pp\ after the extra data, which added 2.0\pp\ [1.4, 2.6] on
-unseen photographers but 3.5\pp\ on seen ones because it consists mostly of new trips by the same
-photographers. This is the bias--variance trade-off at the level of photographers: more flexible models lower
-the bias, so accuracy on new photographers rises, but they also fit regularities that hold only within the
-training photographers, which is what $\Delta$ measures. The usual symptom of overfitting never appears,
-since accuracy on unseen photographers keeps improving while $\Delta$ grows, so image-level validation would
-not reveal the shortcut.
+The photographer gap behaves differently. Frozen features show none: the probe's gap is $+0.2$\pp\
+[$-1.1$, 1.5] ($-0.6$\pp\ with the wider grid), although its training sample contains the photographers of
+84\% of \tsh\ images and its features do carry photographer style (Section~\ref{sec:verification}); the
+classical gallery contains those of only 10\%, so its gap is uninformative. Fitting the network opens the gap
+to $+5.8$\pp, and the extra data widen it to $+7.4$\pp, adding 2.0\pp\ [1.4, 2.6] on unseen but 3.5\pp\ on
+seen photographers, since they consist mostly of new trips by the same people. This is the bias--variance
+trade-off at the level of photographers: more flexible models lower the bias, so accuracy on new
+photographers rises, but also fit regularities that hold only within the training photographers, which
+$\Delta$ measures. Accuracy on unseen photographers keeps improving while $\Delta$ grows, so the usual
+symptom of overfitting never appears and image-level validation would not reveal the shortcut.
 
 \begin{figure}[!htbp]
 \centering
@@ -462,31 +449,29 @@ images each model saw in training, with 95\% CIs; the most-seen photographers ga
 \subsection{Which countries are hard?}\label{sec:countries}
 Figure~\ref{fig:countries}a breaks accuracy down by country. For the end-to-end model, recall on unseen
 photographers ranges from 9.5\% for France to 63.3\% for Ethiopia, followed by India, Taiwan and Japan
-(54--58\%); the eleven hardest are ten European countries and Russia, and the ranking is stable across
-models. Easy countries have no look-alike in the class set: Ethiopia is the only African country, its 400
-test images come from 38 photographers with none above a 4\% share, and its precision (67\%) matches its
-recall, so it is neither a memorised camera nor a default guess. Hard countries have similar neighbours:
-Austria is predicted as Switzerland for 80 of its 400 images, Canada as the United States for 73, and
-Belgium, Germany and Denmark as the Netherlands for 38 to 57 each.
+(54--58\%); the eleven hardest are ten European countries and Russia, a ranking stable across models. Easy
+countries have no look-alike in the class set: Ethiopia, the only African country, has 400 test images from
+38 photographers, none above a 4\% share, and a precision (67\%) matching its recall, so it is neither a
+memorised camera nor a default guess. Hard countries have similar neighbours: Austria is predicted as
+Switzerland for 80 of its 400 images, Canada as the United States for 73, and Belgium, Germany and Denmark
+as the Netherlands for 38 to 57 each.
 
-These confusions suggest that at $128\times170$ pixels the network relies on coarse scene properties shared
-within a region (vegetation, terrain, road layout) rather than on signs or plates, which are only a few
-pixels large.
+At $128\times170$ pixels, signs and plates are only a few pixels large, so these confusions point to coarse
+scene properties shared within a region: vegetation, terrain and road layout.
 
-Against the partially fine-tuned model, end-to-end training gains most in Sweden, the United States and Germany ($+9$ to $+12$\pp) and loses most in Russia, Taiwan and Ethiopia ($-5$ to $-7$\pp). The gainers
-are the countries that inverse-frequency class weights had down-weighted in the data chunks, and Ethiopia
-had been up-weighted about twelve-fold, so part of the earlier model's country profile reflects its
-training objective rather than the images.
+Against the partially fine-tuned model, end-to-end training gains most in Sweden, the United States and
+Germany ($+9$ to $+12$\pp) and loses most in Russia, Taiwan and Ethiopia ($-5$ to $-7$\pp). Inverse-frequency
+class weights had down-weighted the gainers in the data chunks and up-weighted Ethiopia about twelve-fold, so
+part of the earlier model's country profile reflects its objective rather than the images.
 
 \subsection{What the errors look like}\label{sec:errors}
-Errors gain geographic structure as more of the network is trained (Table~\ref{tab:errors}). A random
-wrong answer would stay in the true country's world region 40 to 43\% of the time; the classical baseline
-is close to that, the fine-tuned networks reach 59 to 62\%. Driving side is the clearest learned cue: images
+Errors gain geographic structure as more of the network is trained (Table~\ref{tab:errors}). A uniform
+wrong answer would stay in the true country's world region 40 to 43\% of the time; the classical baseline is
+close to that, the fine-tuned networks reach 59 to 62\%. Driving side is the clearest learned cue: images
 from the seven left-hand-traffic countries go to a left-hand-traffic country 32\% of the time for the
-classical baseline but 68 to 70\% for every fine-tuned model, against 22\% for a uniform guess, which is why
-we never flip images. Counting a guess in a country that shares a land border with the true one as correct
-raises the end-to-end model from 31.9 to 42.6\%; 16\% of its errors go to such a neighbour, against 7\% for
-the classical baseline.
+classical baseline but 68 to 70\% for every fine-tuned model (22\% for a uniform guess), which is why we never
+flip images. Counting a guess in a neighbouring country as correct raises the end-to-end model from 31.9 to
+42.6\%, and 16\% of its errors go to such a neighbour, against 7\% for the classical baseline.
 
 \begin{table}[!htbp]
 \centering\small
@@ -527,45 +512,55 @@ $\pm4$--5\pp\ of sampling uncertainty.}
 
 \section{Where the photographer gap comes from}\label{sec:gap}
 \subsection{Exposure}
-If seen photographers simply photographed easier places, accuracy on their new trips would not depend on
-how many of their images were in training. We group \tsh\ photographers by the number of their images each model
-saw in training and compute the excess accuracy
+If seen photographers simply photographed easier places, their advantage would not depend on how many of
+their images were in training. We group \tsh\ photographers by the number of their images a model saw and
+compute the excess accuracy
 \begin{equation}
 E_B=\frac{1}{|B|}\sum_{i\in B}\big(\mathbf{1}[\hat y_i=y_i]-a_{c(i)}\big),
 \end{equation}
-where $a_c$ is the model's accuracy on country $c$ in test, so each image is compared with its own
-country's level for unseen photographers. For the final partially fine-tuned model, $E_B$ rises from
-$-3.5$\pp\ [$-7.1$, 0.0] for photographers with 7--21 images to $+8.9$\pp\ [7.0, 10.7] for those with 52 or
-more (Figure~\ref{fig:scaling}, right). The end-to-end model shows the same dose--response
-(Figure~\ref{fig:exposure}): from $-3.7$\pp\ [$-6.2$, $-1.2$] for photographers with 2--5 training images to
-$+8.9$\pp\ [6.8, 10.8] for those with more than 25, who supply 56\% of \tsh. With fingerprint removal the
-curve keeps its shape but is lower throughout ($+6.3$\pp\ [4.3, 8.1] in the top bin): memorisation is
-weakened, not removed. The bins differ in which photographers and countries they contain, so this is an
-observed dose--response rather than a causal one, and the probe, which saw only 9{,}600 images, has too
-few heavily exposed photographers to serve as a control.
+where $a_c$ is the model's accuracy on country $c$ in test, so each image is compared with its own country's
+level for unseen photographers. For the final partially fine-tuned model, $E_B$ rises from $-3.5$\pp\
+[$-7.1$, 0.0] for photographers with 7--21 images to $+8.9$\pp\ [7.0, 10.7] for those with 52 or more
+(Figure~\ref{fig:scaling}, right). The end-to-end runs show the same dose--response
+(Figure~\ref{fig:exposure}), reaching $+8.9$ to $+10.2$\pp\ for photographers with more than 25 training
+images, who supply 56\% of \tsh.
+
+To separate memorisation from easier photos, we score the frozen probe, which fits only a linear layer on
+9{,}600 images and so can barely memorise individual photographers, on the same images and bins. Its curve
+rises too, but only to $+2.6$\pp\ [1.1, 4.1]: heavily represented photographers do take slightly easier
+photos. On the same resampled photographers, the end-to-end models exceed the probe in the top bin by 6.4 to
+7.7\pp\ in every run (lower CI bounds 4.7 to 5.9\pp), and their rise from the lowest to the highest bin is
+6.6 to 7.9\pp\ steeper, so most of the advantage is memorised. With fingerprint removal the curve keeps its
+shape at a lower level ($+6.3$\pp\ [4.4, 8.2] in the top bin, 3.8\pp\ above the probe): memorisation is
+weakened, not removed. The bins still differ in which photographers and countries they contain, so this is an
+observed dose--response, not a causal one.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.55\textwidth]{fig_exposure}
-\caption{Exposure dose--response of the end-to-end models: excess accuracy on new trips of seen
-photographers, relative to the same countries' accuracy on unseen photographers, by the photographer's number
-of training images; 95\% photographer-bootstrap CIs.}
+\caption{Exposure dose--response: excess accuracy on new trips of seen photographers, relative to the same
+countries' accuracy on unseen photographers, by the photographer's number of training images, for the three
+end-to-end runs, run 0 with fingerprint removal, and the frozen probe as a control for easier photos; 95\%
+photographer-bootstrap CIs.}
 \label{fig:exposure}
 \end{figure}
 
 \subsection{Place or camera?}\label{sec:place}
-Held-out trips exclude the same sequence and 11\,km cell, but a new trip can still be near roads the photographer drove in training, so the gap could reflect familiar places as well as a familiar camera. We therefore measure, for each \tsh\ image, the distance to the nearest training image by the same
-photographer, and compute the excess accuracy $E_B$ in distance bins, keeping only trips in a country where
-the photographer also has training images (95\% of \tsh). In every run the advantage is local
-(Table~\ref{tab:place}): $+8.0$ to $+10.2$\pp\ within 25\,km, which covers 62\% of \tsh, $+3.7$ to
-$+5.1$\pp\ at 25--100\,km and none at 100--500\,km; the 197 images at 500\,km or more fall below the
-unseen-photographer level, a small bin we do not interpret. From scratch the advantage is larger but just as
-local ($+13.8$\pp\ within 25\,km). Fingerprint removal lowers the curve within 100\,km in every run, by 1.6
-to 5.7\pp, but not consistently beyond it; since $E_B$ is measured against each model's own accuracy on
-unseen photographers, this is not a general accuracy loss. The gap thus combines familiar places with a
-familiar camera: the model recognises the roads a photographer drives together with how their camera sees
-them. Because heavily exposed photographers also have more training images near their new trips, distance
-and exposure are correlated, and this analysis does not fully separate them.
+Held-out trips exclude the same sequence and 11\,km cell, but a new trip can still pass roads the
+photographer drove in training, so the gap could reflect familiar places as well as a familiar camera. For
+each \tsh\ image we therefore take the distance to the same photographer's nearest training image and compute
+$E_B$ in distance bins, keeping trips in a country where the photographer has training images (95\% of
+\tsh). In every run the advantage is local (Table~\ref{tab:place}): $+8.0$ to $+10.2$\pp\ within 25\,km,
+which covers 62\% of \tsh, $+3.7$ to $+5.1$\pp\ at 25--100\,km and none at 100--500\,km; the 197 images
+beyond 500\,km fall below the unseen-photographer level, a bin too small to interpret. From scratch the
+advantage is larger but as local ($+13.8$\pp\ within 25\,km).
+
+Fingerprint removal lowers the curve within
+100\,km in every run, by 1.6 to 5.7\pp, but not consistently beyond; as $E_B$ is relative to each model's
+own accuracy on unseen photographers, this is not a general accuracy loss. The gap thus combines familiar
+places with a familiar camera: the model recognises the roads a photographer drives together with how their
+camera sees them. Heavily exposed photographers also have more training images near their new trips, so
+distance and exposure are correlated and this analysis does not fully separate them.
 
 \begin{table}[!htbp]
 \centering\small
@@ -589,29 +584,28 @@ $\geq$500\,km & 197 & 125 & $-$10.2 / $-$8.7 & $-$7.9 / $-$8.6 & $-$8.5 / $-$3.9
 
 \subsection{Retrieval}
 With 1-NN on the final partially fine-tuned features, 6.9\% of \tsh\ images have a photo by the same
-photographer as their nearest neighbour in \vsh. These are 90.6\% correct against 22.0\% for the rest, which
-accounts for about 4.7\pp\ of the 1-NN classifier's 6.7\pp\ gap. The end-to-end model behaves alike (6.3\% of
-queries, 91.2\% against 21.2\% correct). Fingerprint removal lowers the share of same-photographer neighbours
-to 3.9\%: the mechanism is unchanged, it simply fires less often.
+photographer as nearest neighbour in \vsh. These are 90.6\% correct against 22.0\% for the rest, a contrast
+that would account for about 4.7\pp\ of the 1-NN classifier's 6.7\pp\ gap. The end-to-end model behaves
+alike (6.3\% of queries, 91.2\% against 21.2\% correct), and fingerprint removal lowers the share of
+same-photographer neighbours to 3.9\%: the mechanism is unchanged but fires less often.
 
-\subsection{Photographer verification}
-The proposed photographer classifier cannot be trained, since held-out photographers have at most four
-training images, so we ask instead whether images by the same photographer from different trips are more
-similar (cosine) than images by different photographers from the same country. The area under the ROC
-curve (0.5 is chance) is 0.59--0.62 for frozen features, 0.57 for both fine-tuned models and 0.55--0.56 with
-fingerprint removal, whose features also have fewer same-photographer nearest neighbours (9.5\% against
-14.0\% on test; random pairs 0.1\%). Photographer style is weakly but consistently visible in every
-representation, most in the frozen one, yet only a classifier fitted to the training photographers turns
-it into a gap.
+\subsection{Photographer verification}\label{sec:verification}
+Held-out photographers have at most four training images, too few to train the proposed photographer
+classifier, so we ask instead whether images by one photographer from different trips are more similar
+(cosine) than images by different photographers from the same country. The area under the ROC curve (0.5 is
+chance) is 0.59--0.62 for frozen features, 0.57 for both fine-tuned models and 0.55--0.56 with fingerprint
+removal, whose features also have fewer same-photographer nearest neighbours (9.5\% against 14.0\% on test;
+random pairs 0.1\%). Photographer style is weakly but consistently visible in every representation, most in
+the frozen one, yet only a classifier fitted to the training photographers turns it into a gap.
 
 \subsection{Where in the image}\label{sec:gradcam}
 Grad-CAM (Selvaraju et al.) on the last stage shows where the evidence for the predicted class lies
 (Figure~\ref{fig:gradcam}). On 1{,}600 images, both the partially and the end-to-end fine-tuned model put
 about 20\% of their evidence in the bottom 20\% of the frame, exactly its share of the area, and the maps
-point to vegetation, buildings, poles and road edges rather than to the bonnet. The $4\times6$ map is
-coarse, so these region shares are indicative rather than a precise localisation. Grad-CAM also locates the
-evidence for the \emph{country}, not for the photographer, so this is consistent with the band mattering
-mainly for photographers the model has seen, which the blanking experiments below confirm.
+point to vegetation, buildings, poles and road edges rather than the bonnet; the $4\times6$ map is coarse, so
+these shares are indicative. Grad-CAM locates evidence for the \emph{country}, not the photographer, so this
+is consistent with the band mattering mainly for photographers the model has seen, which the blanking
+experiments below confirm.
 
 \begin{figure}[!htbp]
 \centering
@@ -624,13 +618,13 @@ OSV-5M / Mapillary photographers, CC BY-SA 4.0.}
 \section{Removing the camera fingerprint}\label{sec:fp}
 \subsection{At test time}
 Blanking the bottom 20\% of every evaluation image without retraining lowers the final partially
-fine-tuned model's BA from 30.7\% to 20.9\% on unseen and from 38.0\% to 23.9\% on seen photographers: a paired
+fine-tuned model from 30.7\% to 20.9\% on unseen and from 38.0\% to 23.9\% on seen photographers, a paired
 change of $-9.8$\pp\ [$-10.8$, $-8.7$] in test BA and $-4.3$\pp\ [$-5.7$, $-2.8$] in the gap, which falls to
-$+3.0$\pp. The three end-to-end runs lose 8.0 to 9.4\pp\ of test BA and 2.4 to 4.1\pp\ of gap
-(Table~\ref{tab:bands}). Part of the loss is distribution shift, since no model saw a blanked image in
-training; blanking the top 20\% instead controls for this. It costs 5.3 to 7.9\pp\ of accuracy but leaves
-the gap unchanged in every model (all CIs include zero). The bottom band thus holds roughly half of each gap
-but a third of the accuracy: the models read the bonnet and dashboard disproportionately for familiar
+$+3.0$\pp; the three end-to-end runs lose 8.0 to 9.4\pp\ of test BA and 2.4 to 4.1\pp\ of gap
+(Table~\ref{tab:bands}). Since no model saw a blanked image in training, part of this loss is distribution
+shift, which blanking the top 20\% instead controls for: it costs 5.3 to 7.9\pp\ of accuracy but leaves the
+gap unchanged in every model (all CIs include zero). The bottom band thus holds roughly half of each gap but a
+third of the accuracy: the models read the bonnet and dashboard disproportionately for familiar
 photographers.
 
 \begin{table}[!htbp]
@@ -656,22 +650,26 @@ Model & test & $\Delta$ & test & $\Delta$ \\
 
 \subsection{During training}
 Trained with fingerprint removal, the end-to-end model loses 2.8 to 3.6\pp\ on unseen photographers and
-1.8 to 4.0\pp\ of gap, with every CI excluding zero in all three runs (Table~\ref{tab:paired}); the size of
-the effect depends on the run, so no single run gives its value. In run 0, \tsh\ BA falls by $5.7$\pp\
-[4.9, 6.6] against $3.6$\pp\ on test, and the validation gap during training opens to only $+1.8$\pp\
-instead of $+3.9$\pp\ (Figure~\ref{fig:e2e}): seen photographers lose more than unseen ones, the signature of
-a shortcut being removed. Both parts of the augmentation contribute (seed 1): blanking alone lowers the gap
-by 2.5\pp\ at a cost of 2.4\pp, JPEG and colour jitter alone by 1.6\pp\ at almost no cost ($-0.5$\pp, CI
-including zero), as compression and colour profile are camera properties rather than country cues. From
-scratch, fingerprint removal lowers the gap from $+10.0$ to $+5.5$\pp\ ($-4.5$\pp\ [$-5.8$, $-3.1$]) at a cost
-of 3.5\pp. Without pretrained features the network leans more on the photographer, as the proposal
-predicted: its gap is 3.3\pp\ [1.9, 4.7] larger than with ImageNet initialisation (seed 1).
+1.8 to 4.0\pp\ of gap, with every CI excluding zero in all three runs (Table~\ref{tab:paired}); the effect's
+size depends on the run, so no single run fixes it. In run 0, \tsh\ BA falls by 5.7\pp\ [4.9, 6.6] against
+3.6\pp\ on test, and the validation gap during training opens to only $+1.8$\pp\ instead of $+3.9$\pp\
+(Figure~\ref{fig:e2e}): seen photographers lose more than unseen ones, the signature of a shortcut being
+removed.
+
+Both parts contribute (seed 1): blanking alone lowers the gap by 2.5\pp\ at a cost of 2.4\pp, JPEG
+and colour jitter alone by 1.6\pp\ at almost no cost ($-0.5$\pp, CI including zero), as compression and
+colour profile are camera properties rather than country cues. From scratch, fingerprint removal lowers the
+gap from $+10.0$ to $+5.5$\pp\ ($-4.5$\pp\ [$-5.8$, $-3.1$]) at a cost of 3.5\pp, and without pretrained
+features the network leans more on the photographer, as the proposal predicted: its gap is 3.3\pp\ [1.9,
+4.7] larger than with ImageNet initialisation (seed 1).
 
 Per country (run 0, Figure~\ref{fig:countries}b), the gap shrinks in 21 of 32 countries, most where it was
 largest (Thailand $-12$\pp, Denmark $-10$\pp), but the per-country gaps of the two models stay highly
-correlated ($r=0.91$): fingerprint removal scales the shortcut down rather than moving it. The accuracy
-cost falls on countries such as Switzerland, Thailand and Mexico ($-7$ to $-8$\pp), because the bottom of
-the frame shows road surface and markings, which are genuine country cues. Taiwan and India have strongly negative gaps under both models, plausibly because a few heavy photographers gave a narrow view of those countries; with 400 images per country this is a hypothesis.
+correlated ($r=0.91$): fingerprint removal scales the shortcut down rather than moving it. The accuracy cost
+falls on countries such as Switzerland, Thailand and Mexico ($-7$ to $-8$\pp), where the bottom of the frame
+shows road surface and markings, genuine country cues. Taiwan and India have strongly negative gaps under
+both models, plausibly because a few heavy photographers gave a narrow view of them; with 400 images per
+country this remains a hypothesis.
 
 \begin{table}[!htbp]
 \centering\small
@@ -702,142 +700,157 @@ From scratch vs ImageNet init, seed 1 & $-$2.9 [$-$3.9, $-$2.0] & $+$3.3 [1.9, 4
 \end{figure}
 
 \subsection{Combining the frames of a trip}\label{sec:trips}
-Averaging log-probabilities over the frames of a trip barely changes overall accuracy, because most trips
-in our test set have a single frame (10{,}658 trips for 12{,}800 images). On the 1{,}126 test trips with two
-or more frames, however, it lifts the end-to-end model from 33.9\% to 40.7\%: a few frames of one trip add
-about 7\pp, more than tripling the training data did. It also amplifies the photographer gap on those trips, from 3.0 to 7.0\pp\ (1.2 to 3.8\pp\ with fingerprint removal), since frames of one trip share the camera, so their votes compound photographer as well as country evidence.
+Averaging log-probabilities over a trip's frames barely changes overall accuracy, as most test trips have a
+single frame (10{,}658 trips for 12{,}800 images). On the 1{,}126 trips with two or more frames, however, it
+lifts the end-to-end model from 33.9\% to 40.7\%, about 7\pp, more than tripling the training data did. It
+also amplifies the gap on those trips, from 3.0 to 7.0\pp\ (1.2 to 3.8\pp\ with fingerprint removal), since
+frames of one trip share the camera and their votes compound photographer as well as country evidence.
 
 {\let\FloatBarrier\relax\section{Discussion}}
 \subsection{Countries are learned}
-On photographers it has never seen, the end-to-end ResNet-18 is right on 31.8 to 32.1\% of images over
-32 countries, ten times chance, and its errors respect driving side and world region. These are country cues, not camera cues, because they hold for unseen photographers, and most come from adapting the network to street scenes: colour and gradient statistics give 5.6\%, frozen ImageNet features 13.5\%.
+On photographers it has never seen, the end-to-end ResNet-18 is right on 31.8 to 32.1\% of images over 32
+countries, ten times chance, with errors that respect driving side, world region and land borders. These are
+country cues, not camera cues, because they hold for unseen photographers, and most come from adapting the
+network to street scenes: colour and gradient statistics give 5.6\%, frozen ImageNet features 13.5\%.
 
 \subsection{Photographers are learned too}
 The same network is 5.2 to 6.7\pp\ more accurate on new trips of photographers it was trained on, and
-Section~\ref{sec:gap} places this gap in the photographers rather than in geography in general: it grows
-with their training images, is carried by same-photographer retrieval, is concentrated near the roads they
-drove, and shrinks when camera cues are removed. Minimising the training cross-entropy rewards any feature correlated with the label, and gradient descent cannot tell geography from who happened to drive there: a camera that only ever
-drives in Thailand is a perfect, cheap feature for ``Thailand''. The photographer is a confounder of the
+Section~\ref{sec:gap} places this gap in the photographers rather than in geography: frozen features show
+none; it grows with a photographer's training images far beyond what a frozen model shows for the same
+people; and it is carried by same-photographer retrieval, concentrated near the roads they drove, and reduced
+when camera cues are removed. Minimising the training cross-entropy rewards any feature correlated with the
+label, and gradient descent cannot tell geography from who happened to drive there: a camera that only ever
+drives in Thailand is a perfect, cheap feature for ``Thailand''. The photographer confounds the
 image--country relation, the classic setting for shortcut learning (Geirhos et al.).
 
 \subsection{More of the same data is not the cure}
-The extra 261k images mostly repeat photographers already in training; they bought 2.0\pp\ on unseen but
-3.5\pp\ on seen photographers, and the end-to-end model trained on 101k images did slightly better on
-unseen photographers with a gap no larger. Images by one photographer are not independent: a hundred more add little about the country but much about the photographer, so the effective sample size is closer to the number of photographers than of images. This is why the United
-States, with 1.2M training images but an effective number of photographers of 14, is not an easy class, and
-why the number of distinct photographers per country is the quantity worth growing.
+The extra 261k images mostly repeat photographers already in training: they bought 2.0\pp\ on unseen but
+3.5\pp\ on seen photographers, and the end-to-end model trained on 101k images did slightly better on unseen
+photographers with a gap no larger. A hundred more images by one photographer add little about the country
+but much about the photographer, so the effective sample size is closer to the number of photographers than
+of images. This is why the United States, with 1.2M training images but an effective number of photographers
+of 14, is not an easy class, and why distinct photographers per country are the quantity worth growing.
 
 \subsection{Removing the camera has a price}
-Fingerprint removal cuts the gap by 1.8 to 4.0\pp, a third to three-fifths of it, but costs 2.8 to 3.6\pp\
-on new photographers: the bias--variance trade-off in its plainest form, because camera and country share
-pixels. Its JPEG and colour part is almost free; the blanking carries most of the cost. The surviving gap and dose--response show photographer cues elsewhere too (windscreen reflections, mounts, lens, horizon height, habitual roads and seasons), some entangled with geography itself.
-For the best accuracy on new photographers the standard model is better; for accuracy independent of who took the photo, fingerprint removal is, and it must be applied during training: in run 0, blanking at test time reaches a similar gap at two and a half times the cost.
+Fingerprint removal cuts the gap by 1.8 to 4.0\pp, a third to three-fifths of it, but costs 2.8 to
+3.6\pp\ on new photographers: the bias--variance trade-off in its plainest form, because camera and country
+share pixels. Its JPEG and colour part is almost free; the blanking carries most of the cost. The surviving
+gap and dose--response show photographer cues elsewhere too (windscreen reflections, mounts, lens, horizon
+height, habitual roads and seasons), some entangled with geography itself. The standard model is better for
+accuracy on new photographers, fingerprint removal for accuracy independent of who took the photo, and it
+must be applied in training: in run 0, test-time blanking reaches a similar gap at two and a half times the
+cost.
 
 \subsection{Implications for benchmarks}
 On the official OSV-5M split, 98.2\% of test images come from training photographers, so published
 accuracies, including the 68.0\% of a fine-tuned ViT-L/14 (Astruc et al.), mix country and photographer
-recognition. For our ResNet-18 the photographer share is worth several points. For larger models it could
-go either way: the gap grew with images per photographer, which larger models trained on all 4.9M images
-see in abundance, but at higher resolution signs, plates and text become legible, which could reduce
-reliance on the camera. We cannot measure this here, but it argues for reporting photographer-disjoint accuracy alongside the official one.
+recognition; for our ResNet-18 the photographer share is worth several points. For larger models it could go
+either way: the gap grew with images per photographer, which models trained on all 4.9M images see in
+abundance, but at higher resolution signs, plates and text become legible and could reduce reliance on the
+camera. We cannot measure this here, but it argues for reporting photographer-disjoint accuracy alongside the
+official one.
 
 \subsection{Limitations}\label{sec:limits}
 We use one split. The ImageNet pair was trained three times but the ablation and the from-scratch pair
 once each, and the CIs ignore model selection and training randomness, which the spread across runs (1.8 to
-4.0\pp\ for the effect of fingerprint removal) shows to be substantial. The per-country, exposure, distance
-and trip analyses reuse the same test sets many times and are exploratory, without correction for multiple
-comparisons. The classical baseline and the probe differ in classifier and training sample, so their
-comparison is not a pure test of the representation. Run 0 was trained for 6 epochs with a schedule
-shortened after epoch 4, and the proposed static-pixel masks and photographer classifier were replaced by
-bottom-band blanking and pairwise verification. At $128\times170$ pixels
-absolute accuracies are lower bounds, while $\Delta$, which compares two test sets through one model, is
-less affected. Fingerprint removal misses windscreen reflections, mounts and lenses. Country labels come from GPS positions, and OSV-5M's driving-side field marks the
-United Kingdom as right-hand traffic, so we used real-world driving sides. Finally, the subset script is not
-bit-reproducible across platforms, so the end-to-end training set is a statistically equivalent re-draw
-that keeps the original evaluation images and excludes every held-out trip; the released checkpoint
-reproduces 38{,}117 of the 38{,}118 committed predictions on the new machine (the one change is a near-tie
-between two wrong countries).
+4.0\pp\ for the effect of fingerprint removal) shows to be substantial. The per-country, exposure, distance and
+trip analyses reuse the same test sets and are exploratory, without correction for multiple comparisons. The
+classical baseline and the probe differ in classifier and training sample, so their comparison is not a pure
+test of the representation. Run 0 was trained for 6 epochs with a shortened schedule, and the proposed
+static-pixel masks and photographer classifier were replaced by bottom-band blanking and pairwise
+verification.
+
+At $128\times170$ pixels absolute accuracies are lower bounds, while $\Delta$, which compares
+two test sets through one model, is less affected. Fingerprint removal misses windscreen reflections, mounts
+and lenses. Country labels come from GPS positions, and since OSV-5M's driving-side field marks the United
+Kingdom as right-hand traffic, we used real-world driving sides. Finally, the subset script is not
+bit-reproducible across platforms, so the end-to-end training set is a statistically equivalent re-draw that
+keeps the original evaluation images and excludes every held-out trip; the released checkpoint reproduces
+38{,}117 of the 38{,}118 committed predictions on the new machine, the exception being a near-tie between two
+wrong countries.
 
 \section{Ethical considerations}
 \subsection{Photographer identification}
 Our central finding is also a privacy risk. The features place two photos by the same photographer next to
-each other 10 to 16\% of the time against 0.1\% by chance, even for photographers never seen in training,
-so they could link anonymous uploads to one person or vehicle and, with GPS metadata, reconstruct where someone drives. This is camera identification (Luk\'a\v{s} et al.) learned implicitly, so geolocation models should be checked for photographer leakage, and fingerprint removal doubles as a privacy measure.
+each other 10 to 16\% of the time against 0.1\% by chance, even for photographers never seen in training, so
+they could link anonymous uploads to one person or vehicle and, with GPS metadata, reconstruct where someone
+drives. This is camera identification (Luk\'a\v{s} et al.) learned implicitly: geolocation models should be
+checked for photographer leakage, and fingerprint removal doubles as a privacy measure.
 
 \subsection{Geolocation and data}
-The same methods scale towards street-level geolocation (Haas et al.), which can expose where people live
-or travel. OSV-5M is CC BY-SA with faces and licence plates blurred by Mapillary; we use it for research
-only, show a few attributed examples and redistribute no images. The data are also geographically unbalanced: requiring 200 photographers leaves out almost all of Africa and much of Asia and Latin America, so such accuracy describes well-mapped countries, and such models serve under-mapped regions worst.
+The same methods scale towards street-level geolocation (Haas et al.), which can expose where people live or
+travel. OSV-5M is CC BY-SA with faces and licence plates blurred by Mapillary; we use it for research only,
+show a few attributed examples and redistribute no images. The data are also geographically unbalanced:
+requiring 200 photographers excludes almost all of Africa and much of Asia and Latin America, so our
+accuracies describe well-mapped countries, and such models serve under-mapped regions worst.
 
 \section{Future work}
 \subsection{Training and evaluation}
-More seeds, above all for the ablation and the from-scratch pair, would turn the run-to-run spread into
-a proper uncertainty over training runs. Beyond
-hand-designed fingerprint removal, an adversarial photographer classifier trained through gradient reversal
-(Ganin et al.) could remove photographer information from the features wherever it comes from, and
-per-photographer reweighting or a group-robust objective (Sagawa et al.) could stop heavy photographers from
-dominating the fit; our verification AUC and exposure analysis are ready-made measures of success. Training on whole trips and at higher resolution, where signs become legible, should raise accuracy, and a photographer-disjoint re-split of the OSV-5M test set would let others measure the photographer advantage of larger models.
+More seeds, above all for the ablation and the from-scratch pair, would turn the run-to-run spread into a
+proper uncertainty over training runs. Beyond hand-designed fingerprint removal, an adversarial photographer
+classifier trained through gradient reversal (Ganin et al.) could remove photographer information wherever it
+lies, and per-photographer reweighting or a group-robust objective (Sagawa et al.) could stop heavy
+photographers dominating the fit; our verification AUC and exposure analysis are ready-made measures of
+success. Training on whole trips and at higher resolution, where signs become legible, should raise accuracy,
+and a photographer-disjoint re-split of the OSV-5M test set would let others measure the photographer
+advantage of larger models.
 
 \subsection{Explaining accuracy and confusions with country characteristics}
-Our error analysis measures geography (distance, world region and land borders) but not what makes two
-countries look alike. Architecture is the most promising candidate: buildings are among the regions
-Grad-CAM highlights (Section~\ref{sec:gradcam}), and the most confused pairs of Section~\ref{sec:countries}
-are neighbours, so their similarity could be architectural or merely geographic, which this analysis would
-separate. Architectural descriptors can be measured without new labels in two ways. From the images, a
-street-scene segmentation model trained on Mapillary Vistas (Neuhold et al.) gives each image's share of
-building, roof and wall pixels and their dominant colours. From each image's GPS position, the Global
-Human Settlement Layer (European Commission) gives the built-up density and average building height around
-it. The World Bank's World Development Indicators add country-level context: urban population share,
-population density and GDP per capita.
+Our error analysis measures geography (distance, world region, land borders) but not what makes two
+countries look alike. Architecture is the most promising candidate: buildings are among the regions Grad-CAM
+highlights (Section~\ref{sec:gradcam}), and the most confused pairs (Section~\ref{sec:countries}) are
+neighbours, so their similarity could be architectural or merely geographic, which this analysis would
+separate. Architectural descriptors need no new labels: a street-scene segmentation model trained on Mapillary
+Vistas (Neuhold et al.) gives each image's share of building, roof and wall pixels and their dominant
+colours, and the Global Human Settlement Layer (European Commission) gives the built-up density and average
+building height around each image's GPS position. The World Bank's World Development Indicators add
+country-level context: urban population share, population density and GDP per capita.
 
 \subsubsection{Per country (32 countries)}
-The outcome is each country's recall on unseen photographers or its
-photographer gap, and the predictors are a few descriptors fixed in advance, for example the median
-building height around its images, the building share of the frame and the urban population share. The
-number of photographers and $N_{\text{eff}}$ enter as controls, since they also shape accuracy. With 32
-points, a rank correlation with bootstrap CIs, or a regression with at most three predictors, is the most
-the data support, and the result is descriptive.
+The outcome is each country's recall on unseen photographers or its photographer gap; the predictors are a
+few descriptors fixed in advance, such as the median building height around its images, the building share of
+the frame and the urban population share, with the number of photographers and $N_{\text{eff}}$ as controls,
+since they also shape accuracy. With 32 points, a rank correlation with bootstrap CIs or a regression with at
+most three predictors is the most the data support, and the result is descriptive.
 
 \subsubsection{Per country pair (496 pairs)}
-The stronger design asks whether two countries are confused more when
-they look alike, beyond being close. With $C_{ab}$ the number of test images of country $a$ predicted as
-$b$ and $n_a$ the number of test images of $a$, the symmetric confusion rate
-$c_{ab}=\tfrac12\left(C_{ab}/n_a+C_{ba}/n_b\right)$ is modelled as
+The stronger design asks whether two countries are confused more when they look alike, beyond being close.
+With $C_{ab}$ the test images of country $a$ predicted as $b$ and $n_a$ the test images of $a$, the symmetric
+confusion rate $c_{ab}=\tfrac12\left(C_{ab}/n_a+C_{ba}/n_b\right)$ is modelled as
 \begin{equation}
 c_{ab}=\beta_0+\beta_1\log d_{ab}+\beta_2\,b_{ab}+\beta_3\,D^{\text{arch}}_{ab}+\boldsymbol{\gamma}^{\top}\mathbf{z}_{ab}+\varepsilon_{ab},
 \end{equation}
-where $d_{ab}$ is the distance between the country centroids and $b_{ab}$ indicates a shared land border,
-both already computed for Table~\ref{tab:errors}; $D^{\text{arch}}_{ab}$ is the architectural
-dissimilarity, a distance (for example Wasserstein) between the two countries' distributions of image
-descriptors; and $\mathbf{z}_{ab}$ holds a shared driving side and, more tentatively, cultural and
-political similarity: a common official language from CEPII's GeoDist database (Mayer and Zignago), joint
-EU membership, and whether both countries apply the Vienna Convention on road signs. Pairs that share a
-country are not independent, so p-values come from permuting the country labels of the confusion matrix
-(the quadratic assignment procedure; Krackhardt) rather than from ordinary least squares. A negative
-$\beta_3$ with distance held fixed would show that the network confuses countries because their buildings
-look alike, not only because they are near. Replacing $c_{ab}$ by the distance between the two countries'
-mean features would show whether the representation itself is organised by architecture.
+where $d_{ab}$ is the distance between country centroids and $b_{ab}$ indicates a shared land border, both
+already computed for Table~\ref{tab:errors}; $D^{\text{arch}}_{ab}$ is the architectural dissimilarity, a
+distance (for example Wasserstein) between the countries' distributions of image descriptors; and
+$\mathbf{z}_{ab}$ holds a shared driving side and, more tentatively, cultural and political similarity: a
+common official language from CEPII's GeoDist database (Mayer and Zignago), joint EU membership and joint
+application of the Vienna Convention on road signs. Pairs sharing a country are not independent, so p-values
+come from permuting the country labels of the confusion matrix (the quadratic assignment procedure;
+Krackhardt) rather than from ordinary least squares. A negative $\beta_3$ with distance held fixed would show
+that the network confuses countries because their buildings look alike, not only because they are near;
+replacing $c_{ab}$ by the distance between the countries' mean features would show whether the
+representation itself is organised by architecture.
 
 \subsubsection{Cultural and political variables}
-These are harder to use: they reach an image only through visible correlates,
-such as sign conventions and, at higher resolution, script, and wealth indicators describe infrastructure,
-not people, which the write-up must make clear. With many correlated candidates and only 32 countries,
-the variables and hypotheses should be fixed before the data are examined.
+These reach an image only through visible correlates, such as sign conventions and, at higher resolution,
+script, and wealth indicators describe infrastructure, not people, which the write-up must make clear. With
+many correlated candidates and 32 countries, variables and hypotheses should be fixed before the data are
+examined.
 
 \section{Conclusion}
-A ResNet-18 trained on crowd-sourced street views learns country cues that transfer to photographers it
-has never seen: 31.8 to 32.1\% balanced accuracy over 32 countries in three end-to-end runs, against
-3.1\% chance and 13.5\% for frozen ImageNet features, with errors that respect driving side and world region.
-But part of what it learns is the photographers themselves: a photographer gap of $+5.2$ to $+6.7$\pp\
-($+10.0$\pp\ without ImageNet pretraining) that frozen features do not show, that rises with a
-photographer's exposure, and that retrieval of the same photographer explains. The gap is local: it is
-largest on trips near the photographer's training trips and absent beyond 100\,km, so it combines familiar
-places with a familiar camera. Training with fingerprint removal lowers it by 1.8 to 4.0\pp\ in every run, at a cost of about 3\pp\ on new
-photographers. Photographer-disjoint evaluation, and more
-photographers rather than more images per photographer, should be the default for geolocation models built
-from crowd-sourced data. In the class game, \emph{Dashcam Duel}, players compete against the partially
-fine-tuned model, which gets 31\% of its 640 test photos right. Code and run
-artefacts: \url{https://github.com/LaGuadana/country-not-camera}.
+A ResNet-18 trained on crowd-sourced street views learns country cues that transfer to photographers it has
+never seen: 31.8 to 32.1\% balanced accuracy over 32 countries in three end-to-end runs, against 3.1\% chance
+and 13.5\% for frozen ImageNet features, with errors that respect driving side, world region and borders. But
+part of what it learns is the photographers themselves: a gap of $+5.2$ to $+6.7$\pp\ ($+10.0$\pp\ without
+pretraining) that frozen features do not show, that rises with a photographer's exposure far beyond what a
+frozen model shows for the same people, and that same-photographer retrieval carries. The gap is local,
+largest near the photographer's training trips and absent beyond 100\,km, so it combines familiar places with
+a familiar camera. Fingerprint removal lowers it by 1.8 to 4.0\pp\ in every run at about 3\pp\ of accuracy on
+new photographers. Photographer-disjoint evaluation, and more photographers rather than more images per
+photographer, should be the default for geolocation models built from crowd-sourced data. In the class game,
+\emph{Dashcam Duel}, players compete against the partially fine-tuned model, which gets 31\% of its 640 test
+photos right. Code and run artefacts: \url{https://github.com/LaGuadana/country-not-camera}.
 
 \section*{Works cited}
 \begin{description}[leftmargin=2em,labelindent=0pt,font=\normalfont,itemsep=2pt]\small
@@ -884,7 +897,7 @@ in the repository history.
 code to the laptop GPU, rebuilt the dataset on the new machine, chose the replacement learning rate after
 the default collapsed in a trial, changed the schedule when the concurrent runs made the machine swap
 (Section~\ref{sec:config}), ran the seed repeats, the ablation and the from-scratch pair, and ran the
-test-time blanking, Grad-CAM, trip, per-country, distance and error-structure analyses.
+test-time blanking, Grad-CAM, trip, per-country, distance, exposure-control and error-structure analyses.
 \item \emph{Writing.} We drafted the text and the main concepts of the proposal, the progress report and this
 report; the AI finalised them, editing wording and structure, assisting in the results sections and
 discussion from our inputs, and producing the tables and figures.
