@@ -770,12 +770,59 @@ or travel. OSV-5M is CC BY-SA with faces and licence plates blurred by Mapillary
 only, show a few attributed examples and redistribute no images. The data are also geographically unbalanced: requiring 200 photographers leaves out almost all of Africa and much of Asia and Latin America, so such accuracy describes well-mapped countries, and such models serve under-mapped regions worst.
 
 \section{Future work}
+\subsection{Training and evaluation}
 More seeds, above all for the ablation and the from-scratch pair, would turn the run-to-run spread into
 a proper uncertainty over training runs. Beyond
 hand-designed fingerprint removal, an adversarial photographer classifier trained through gradient reversal
 (Ganin et al.) could remove photographer information from the features wherever it comes from, and
 per-photographer reweighting or a group-robust objective (Sagawa et al.) could stop heavy photographers from
 dominating the fit; our verification AUC and exposure analysis are ready-made measures of success. Training on whole trips and at higher resolution, where signs become legible, should raise accuracy, and a photographer-disjoint re-split of the OSV-5M test set would let others measure the photographer advantage of larger models.
+
+\subsection{Explaining accuracy and confusions with country characteristics}
+Our error analysis measures geography (distance, world region and land borders) but not what makes two
+countries look alike. Architecture is the most promising candidate: buildings are among the regions
+Grad-CAM highlights (Section~\ref{sec:gradcam}), and the most confused pairs of Section~\ref{sec:countries}
+are neighbours, so their similarity could be architectural or merely geographic, which this analysis would
+separate. Architectural descriptors can be measured without new labels in two ways. From the images, a
+street-scene segmentation model trained on Mapillary Vistas (Neuhold et al.) gives each image's share of
+building, roof and wall pixels and their dominant colours. From each image's GPS position, the Global
+Human Settlement Layer (European Commission) gives the built-up density and average building height around
+it. The World Bank's World Development Indicators add country-level context: urban population share,
+population density and GDP per capita.
+
+\subsubsection{Per country (32 countries)}
+The outcome is each country's recall on unseen photographers or its
+photographer gap, and the predictors are a few descriptors fixed in advance, for example the median
+building height around its images, the building share of the frame and the urban population share. The
+number of photographers and $N_{\text{eff}}$ enter as controls, since they also shape accuracy. With 32
+points, a rank correlation with bootstrap CIs, or a regression with at most three predictors, is the most
+the data support, and the result is descriptive.
+
+\subsubsection{Per country pair (496 pairs)}
+The stronger design asks whether two countries are confused more when
+they look alike, beyond being close. With $C_{ab}$ the number of test images of country $a$ predicted as
+$b$ and $n_a$ the number of test images of $a$, the symmetric confusion rate
+$c_{ab}=\tfrac12\left(C_{ab}/n_a+C_{ba}/n_b\right)$ is modelled as
+\begin{equation}
+c_{ab}=\beta_0+\beta_1\log d_{ab}+\beta_2\,b_{ab}+\beta_3\,D^{\text{arch}}_{ab}+\boldsymbol{\gamma}^{\top}\mathbf{z}_{ab}+\varepsilon_{ab},
+\end{equation}
+where $d_{ab}$ is the distance between the country centroids and $b_{ab}$ indicates a shared land border,
+both already computed for Table~\ref{tab:errors}; $D^{\text{arch}}_{ab}$ is the architectural
+dissimilarity, a distance (for example Wasserstein) between the two countries' distributions of image
+descriptors; and $\mathbf{z}_{ab}$ holds a shared driving side and, more tentatively, cultural and
+political similarity: a common official language from CEPII's GeoDist database (Mayer and Zignago), joint
+EU membership, and whether both countries apply the Vienna Convention on road signs. Pairs that share a
+country are not independent, so p-values come from permuting the country labels of the confusion matrix
+(the quadratic assignment procedure; Krackhardt) rather than from ordinary least squares. A negative
+$\beta_3$ with distance held fixed would show that the network confuses countries because their buildings
+look alike, not only because they are near. Replacing $c_{ab}$ by the distance between the two countries'
+mean features would show whether the representation itself is organised by architecture.
+
+\subsubsection{Cultural and political variables}
+These are harder to use: they reach an image only through visible correlates,
+such as sign conventions and, at higher resolution, script, and wealth indicators describe infrastructure,
+not people, which the write-up must make clear. With many correlated candidates and only 32 countries,
+the variables and hypotheses should be fixed before the data are examined.
 
 \section{Conclusion}
 A ResNet-18 trained on crowd-sourced street views learns country cues that transfer to photographers it
@@ -798,6 +845,7 @@ artefacts: \url{https://github.com/LaGuadana/country-not-camera}.
 \item Dalal, Navneet, and Bill Triggs. ``Histograms of Oriented Gradients for Human Detection.'' \emph{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, vol. 1, 2005, pp. 886--93.
 \item Deng, Jia, et al. ``ImageNet: A Large-Scale Hierarchical Image Database.'' \emph{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, 2009, pp. 248--55.
 \item Doersch, Carl, et al. ``What Makes Paris Look like Paris?'' \emph{ACM Transactions on Graphics}, vol. 31, no. 4, 2012, article 101.
+\item European Commission, Joint Research Centre. \emph{Global Human Settlement Layer}. \url{ghsl.jrc.ec.europa.eu}. Accessed 30 Nov. 2026.
 \item Field, Christopher A., and Alan H. Welsh. ``Bootstrapping Clustered Data.'' \emph{Journal of the Royal Statistical Society: Series B (Statistical Methodology)}, vol. 69, no. 3, 2007, pp. 369--90.
 \item Ganin, Yaroslav, et al. ``Domain-Adversarial Training of Neural Networks.'' \emph{Journal of Machine Learning Research}, vol. 17, no. 59, 2016, pp. 1--35.
 \item Geirhos, Robert, et al. ``Shortcut Learning in Deep Neural Networks.'' \emph{Nature Machine Intelligence}, vol. 2, no. 11, 2020, pp. 665--73.
@@ -806,7 +854,10 @@ artefacts: \url{https://github.com/LaGuadana/country-not-camera}.
 \item Hays, James, and Alexei A. Efros. ``IM2GPS: Estimating Geographic Information from a Single Image.'' \emph{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, 2008, pp. 1--8.
 \item He, Kaiming, et al. ``Deep Residual Learning for Image Recognition.'' \emph{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, 2016, pp. 770--78.
 \item Kaufman, Shachar, et al. ``Leakage in Data Mining: Formulation, Detection, and Avoidance.'' \emph{ACM Transactions on Knowledge Discovery from Data}, vol. 6, no. 4, 2012, article 15.
+\item Krackhardt, David. ``QAP Partialling as a Test of Spuriousness.'' \emph{Social Networks}, vol. 9, no. 2, 1987, pp. 171--86.
 \item Luk\'a\v{s}, Jan, et al. ``Digital Camera Identification from Sensor Pattern Noise.'' \emph{IEEE Transactions on Information Forensics and Security}, vol. 1, no. 2, 2006, pp. 205--14.
+\item Mayer, Thierry, and Soledad Zignago. ``Notes on CEPII's Distances Measures: The GeoDist Database.'' \emph{CEPII Working Paper}, no. 2011-25, 2011.
+\item Neuhold, Gerhard, et al. ``The Mapillary Vistas Dataset for Semantic Understanding of Street Scenes.'' \emph{Proceedings of the IEEE International Conference on Computer Vision}, 2017, pp. 4990--99.
 \item Roberts, David R., et al. ``Cross-Validation Strategies for Data with Temporal, Spatial, Hierarchical, or Phylogenetic Structure.'' \emph{Ecography}, vol. 40, no. 8, 2017, pp. 913--29.
 \item Sagawa, Shiori, et al. ``Distributionally Robust Neural Networks for Group Shifts: On the Importance of Regularization for Worst-Case Generalization.'' \emph{International Conference on Learning Representations}, 2020.
 \item Selvaraju, Ramprasaath R., et al. ``Grad-CAM: Visual Explanations from Deep Networks via Gradient-Based Localization.'' \emph{Proceedings of the IEEE International Conference on Computer Vision}, 2017, pp. 618--26.
@@ -814,6 +865,7 @@ artefacts: \url{https://github.com/LaGuadana/country-not-camera}.
 \item Vivanco Cepeda, Vicente, et al. ``GeoCLIP: Clip-Inspired Alignment between Locations and Images for Effective Worldwide Geo-Localization.'' \emph{Advances in Neural Information Processing Systems}, vol. 36, 2023.
 \item Vo, Nam, Nathan Jacobs, and James Hays. ``Revisiting IM2GPS in the Deep Learning Era.'' \emph{Proceedings of the IEEE International Conference on Computer Vision}, 2017.
 \item Weyand, Tobias, et al. ``PlaNet: Photo Geolocation with Convolutional Neural Networks.'' \emph{Proceedings of the European Conference on Computer Vision}, 2016.
+\item World Bank. \emph{World Development Indicators}. \url{databank.worldbank.org/source/world-development-indicators}. Accessed 30 Nov. 2026.
 \item Zech, John R., et al. ``Variable Generalization Performance of a Deep Learning Model to Detect Pneumonia in Chest Radiographs: A Cross-Sectional Study.'' \emph{PLOS Medicine}, vol. 15, no. 11, 2018, e1002683.
 \end{description}
 
