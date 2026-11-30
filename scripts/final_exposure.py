@@ -139,7 +139,7 @@ def main():
                     capsize=3, color=color, label=label)
     ax.axhline(0, color="gray", lw=0.8)
     ax.set(xticks=x, xticklabels=("2–6", "7–21", "22–51", "52+"),
-           xlabel="Distinct training images of the contributor",
+           xlabel="Distinct training images of the photographer",
            ylabel="Country-adjusted excess accuracy (pp)")
     ax.legend()
     for ext in ("pdf", "png"):

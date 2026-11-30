@@ -805,30 +805,36 @@ building height around each image's GPS position. The World Bank's World Develop
 country-level context: urban population share, population density and GDP per capita.
 
 \subsubsection{Per country (32 countries)}
-The outcome is each country's recall on unseen photographers or its photographer gap; the predictors are a
-few descriptors fixed in advance, such as the median building height around its images, the building share of
-the frame and the urban population share, with the number of photographers and $N_{\text{eff}}$ as controls,
-since they also shape accuracy. With 32 points, a rank correlation with bootstrap CIs or a regression with at
-most three predictors is the most the data support, and the result is descriptive.
+Here each country is one data point, and the question is whether countries with certain architecture are
+easier to recognise or show a larger photographer gap. For each country we would compute a few values chosen in
+advance (the median building height around its images, the share of the frame covered by buildings, its urban
+population share) and check whether they rise or fall with its recall on unseen photographers or its gap,
+holding the number of photographers and $N_{\text{eff}}$ fixed, since they also affect accuracy. With 32
+points, a rank correlation with bootstrap CIs or a regression with at most three predictors is the most the
+data support, and the result describes a pattern, not a cause.
 
 \subsubsection{Per country pair (496 pairs)}
-The stronger design asks whether two countries are confused more when they look alike, beyond being close.
-With $C_{ab}$ the test images of country $a$ predicted as $b$ and $n_a$ the test images of $a$, the symmetric
-confusion rate $c_{ab}=\tfrac12\left(C_{ab}/n_a+C_{ba}/n_b\right)$ is modelled as
+The more informative question is about pairs: are two countries confused more often when their buildings look
+alike, even at the same distance apart? For each pair $(a,b)$, with $N_{ab}$ the test images of $a$ predicted
+as $b$ and $n_a$ the test images of $a$, the rate at which the model mixes up the two,
+$c_{ab}=\tfrac12\left(N_{ab}/n_a+N_{ba}/n_b\right)$, is regressed as
 \begin{equation}
 c_{ab}=\beta_0+\beta_1\log d_{ab}+\beta_2\,b_{ab}+\beta_3\,D^{\text{arch}}_{ab}+\boldsymbol{\gamma}^{\top}\mathbf{z}_{ab}+\varepsilon_{ab},
 \end{equation}
-where $d_{ab}$ is the distance between country centroids and $b_{ab}$ indicates a shared land border, both
-already computed for Table~\ref{tab:errors}; $D^{\text{arch}}_{ab}$ is the architectural dissimilarity, a
-distance (for example Wasserstein) between the countries' distributions of image descriptors; and
-$\mathbf{z}_{ab}$ holds a shared driving side and, more tentatively, cultural and political similarity: a
-common official language from CEPII's GeoDist database (Mayer and Zignago), joint EU membership and joint
-application of the Vienna Convention on road signs. Pairs sharing a country are not independent, so p-values
-come from permuting the country labels of the confusion matrix (the quadratic assignment procedure;
-Krackhardt) rather than from ordinary least squares. A negative $\beta_3$ with distance held fixed would show
-that the network confuses countries because their buildings look alike, not only because they are near;
-replacing $c_{ab}$ by the distance between the countries' mean features would show whether the
-representation itself is organised by architecture.
+where each term captures one kind of similarity:
+\begin{itemize}[leftmargin=*]
+\item closeness: $d_{ab}$, the distance between the countries' centres, and $b_{ab}=1$ for a shared land border (Table~\ref{tab:errors});
+\item architecture: $D^{\text{arch}}_{ab}$, the distance (for example Wasserstein) between the two countries'
+distributions of the architectural descriptors above;
+\item other shared traits, $\mathbf{z}_{ab}$: driving side and, more tentatively, official language (CEPII's
+GeoDist; Mayer and Zignago), EU membership and the Vienna Convention road signs.
+\end{itemize}
+The key number is $\beta_3$: if it is negative with distance held fixed, countries are confused because their
+buildings look alike, not only because they are near. Each country appears in 31 pairs, so the pairs are not
+independent and ordinary p-values would be too small; instead they come from shuffling the country labels of
+the confusion matrix (the quadratic assignment procedure; Krackhardt). Using the distance between the
+countries' average network features in place of $c_{ab}$ would show whether the network's own representation
+is organised by architecture.
 
 \subsubsection{Cultural and political variables}
 These reach an image only through visible correlates, such as sign conventions and, at higher resolution,
