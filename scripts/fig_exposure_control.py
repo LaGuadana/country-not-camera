@@ -10,10 +10,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 d = json.load(open("results/final/exposure_control.json"))
-series = [("runs/ft_imagenet", "end-to-end, run 0", "#1f4e79", "-", "o"),
+series = [("runs/ft_imagenet", "end-to-end, seed 0", "#1f4e79", "-", "o"),
           ("runs/ft_imagenet_s1", "end-to-end, seed 1", "#2e75b6", "-", "o"),
           ("runs/ft_imagenet_s2", "end-to-end, seed 2", "#5b9bd5", "-", "o"),
-          ("runs/ft_imagenet_fp", "+ fingerprint removal, run 0", "#9dc3e6", "--", "s"),
+          ("runs/ft_imagenet_fp", "+ fingerprint removal, seed 0", "#9dc3e6", "--", "s"),
           ("runs/probe", "frozen probe (control)", "#7f7f7f", ":", "^")]
 fig, ax = plt.subplots(figsize=(5.2, 3.1))
 bins = [r["bin"] for r in d["runs/probe"]]

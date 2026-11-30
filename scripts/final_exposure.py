@@ -130,7 +130,7 @@ def main():
     x = np.arange(4)
     for run, shift, color, label in (
             ("cpu_ft", -0.08, "#255c85", "Partial fine-tune"),
-            ("stage_3", 0.08, "#bd5548", "Stage 3")):
+            ("stage_3", 0.08, "#bd5548", "Partial fine-tune + 3 chunks")):
         by_bin = {b["bin"]: b for b in results[run]["bins"]}
         selected = [by_bin[k] for k in ("2-6", "7-21", "22-51", "52+")]
         y = np.array([b["adjusted_excess"] for b in selected]) * 100
