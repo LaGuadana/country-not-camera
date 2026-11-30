@@ -814,27 +814,16 @@ points, a rank correlation with bootstrap CIs or a regression with at most three
 data support, and the result describes a pattern, not a cause.
 
 \subsubsection{Per country pair (496 pairs)}
-The more informative question is about pairs: are two countries confused more often when their buildings look
-alike, even at the same distance apart? For each pair $(a,b)$, with $N_{ab}$ the test images of $a$ predicted
-as $b$ and $n_a$ the test images of $a$, the rate at which the model mixes up the two,
-$c_{ab}=\tfrac12\left(N_{ab}/n_a+N_{ba}/n_b\right)$, is regressed as
-\begin{equation}
-c_{ab}=\beta_0+\beta_1\log d_{ab}+\beta_2\,b_{ab}+\beta_3\,D^{\text{arch}}_{ab}+\boldsymbol{\gamma}^{\top}\mathbf{z}_{ab}+\varepsilon_{ab},
-\end{equation}
-where each term captures one kind of similarity:
-\begin{itemize}[leftmargin=*]
-\item closeness: $d_{ab}$, the distance between the countries' centres, and $b_{ab}=1$ for a shared land border (Table~\ref{tab:errors});
-\item architecture: $D^{\text{arch}}_{ab}$, the distance (for example Wasserstein) between the two countries'
-distributions of the architectural descriptors above;
-\item other shared traits, $\mathbf{z}_{ab}$: driving side and, more tentatively, official language (CEPII's
-GeoDist; Mayer and Zignago), EU membership and the Vienna Convention road signs.
-\end{itemize}
-The key number is $\beta_3$: if it is negative with distance held fixed, countries are confused because their
-buildings look alike, not only because they are near. Each country appears in 31 pairs, so the pairs are not
-independent and ordinary p-values would be too small; instead they come from shuffling the country labels of
-the confusion matrix (the quadratic assignment procedure; Krackhardt). Using the distance between the
-countries' average network features in place of $c_{ab}$ would show whether the network's own representation
-is organised by architecture.
+The stronger test uses pairs: are two countries confused more often when their buildings look alike, even at
+the same distance apart? For each of the 496 pairs, we would regress how often the model mixes up the two
+countries (averaged over both directions of the confusion matrix) on their distance and a shared land border,
+both already computed for Table~\ref{tab:errors}, and on how differently their buildings look, measured as the
+distance between their distributions of the architectural descriptors above. Shared driving side and, more
+tentatively, a common language (CEPII's GeoDist; Mayer and Zignago), EU membership and road-sign convention
+would enter as controls. Confusion that rises with architectural similarity once distance is held fixed would
+show that the network confuses countries because they look alike, not only because they are near. Since each
+country appears in 31 pairs, p-values would come from shuffling the country labels (the quadratic assignment
+procedure; Krackhardt) rather than from ordinary regression.
 
 \subsubsection{Cultural and political variables}
 These reach an image only through visible correlates, such as sign conventions and, at higher resolution,
@@ -845,8 +834,9 @@ examined.
 \section{Conclusion}
 A ResNet-18 trained on crowd-sourced street views learns country cues that transfer to photographers it has
 never seen: 31.8 to 32.1\% balanced accuracy over 32 countries in three end-to-end runs, against 3.1\% chance
-and 13.5\% for frozen ImageNet features, with errors that respect driving side, world region and borders. But
-part of what it learns is the photographers themselves: a gap of $+5.2$ to $+6.7$\pp\ ($+10.0$\pp\ without
+and 13.5\% for frozen ImageNet features, with errors that respect driving side, world region and borders.
+
+But part of what it learns is the photographers themselves: a gap of $+5.2$ to $+6.7$\pp\ ($+10.0$\pp\ without
 pretraining) that frozen features do not show, that rises with a photographer's exposure far beyond what a
 frozen model shows for the same people, and that same-photographer retrieval carries. The gap is local,
 largest near the photographer's training trips and absent beyond 100\,km, so it combines familiar places with
