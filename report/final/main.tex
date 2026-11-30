@@ -111,13 +111,16 @@ the same vehicle can appear in training and test. To our knowledge, OSV-5M resul
 so the share of accuracy due to recognising photographers is unmeasured.
 
 \subsubsection{Shortcuts and leakage}
-Models exploit the idiosyncrasies of their dataset (Torralba and Efros) and prefer shortcuts whenever these
-separate the training data (Geirhos et al.). The closest analogue is the pneumonia detector of Zech et al.,
-which partly recognised the hospital rather than the disease and generalised worse to other hospitals. Here
-a photographer's camera plays the hospital. The standard remedies are to keep correlated samples on one side
-of the split, as grouped cross-validation does (Roberts et al.), and to prevent leakage from training to
-evaluation (Kaufman et al.). Camera identity is recoverable from images down to the sensor's noise pattern
-(Luk\'a\v{s} et al.).
+A model can score well by learning an easy cue that happens to separate the training data instead of the
+concept it is meant to learn, which is called shortcut learning (Geirhos et al.), and every dataset carries such
+cues of its own (Torralba and Efros). A well-known example is the pneumonia detector of Zech et al. Trained on
+chest X-rays from several hospitals, it partly learned which hospital an image came from rather than whether
+the patient was ill, and it performed worse at new hospitals. Our setting is the same, with the photographer's
+camera in the role of the hospital and the country in the role of the disease. Cameras do leave such traces,
+since a camera can be identified from its photos down to the noise pattern of its sensor (Luk\'a\v{s} et al.).
+The standard remedy is to keep related samples on the same side of the train--test split, as grouped
+cross-validation does (Roberts et al.), so that no information from training leaks into the test set
+(Kaufman et al.). Our photographer-disjoint split applies this remedy.
 
 \subsubsection{Our contribution}
 Rather than maximising accuracy, we measure how much of a country
