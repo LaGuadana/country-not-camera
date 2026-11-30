@@ -853,7 +853,7 @@ photographer, should be the default for geolocation models built from crowd-sour
 photos right. Code and run artefacts: \url{https://github.com/LaGuadana/country-not-camera}.
 
 \section*{Works cited}
-\begin{description}[leftmargin=2em,labelindent=0pt,font=\normalfont,itemsep=2pt]\small
+\begin{description}[leftmargin=2em,labelindent=0pt,font=\normalfont,itemsep=1pt]\small
 \item Astruc, Guillaume, et al. ``OpenStreetView-5M: The Many Roads to Global Visual Geolocation.'' \emph{Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition}, 2024, pp. 21967--77, https://doi.org/10.1109/CVPR52733.2024.02074.
 \item Dalal, Navneet, and Bill Triggs. ``Histograms of Oriented Gradients for Human Detection.'' \emph{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, vol. 1, 2005, pp. 886--93.
 \item Deng, Jia, et al. ``ImageNet: A Large-Scale Hierarchical Image Database.'' \emph{Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition}, 2009, pp. 248--55.
@@ -883,36 +883,31 @@ photos right. Code and run artefacts: \url{https://github.com/LaGuadana/country-
 \end{description}
 
 \section*{AI acknowledgement}
-In line with the course policy on AI use, and as announced in our progress report, we disclose how
-generative AI (Claude models by Anthropic, used through the Claude Code assistant) was used in this project.
+In line with the course policy and as announced in our progress report, we disclose our use of generative AI
+(Claude models by Anthropic, through the Claude Code assistant).
 
 \subsection*{What the AI did}
 \begin{itemize}[leftmargin=*]
 \item \emph{Code.} Part of the code in the repository was written and debugged by the AI under our direction: the data
-pipeline (subset selection, range-request download, image packing), the training and evaluation scripts,
-the analysis scripts (photographer probe, retrieval, exposure, error geography, Grad-CAM, trip aggregation,
-per-country and error-structure analyses) and the figure scripts. Commits it co-authored are marked as such
-in the repository history.
+pipeline, the training and evaluation scripts, and the analysis and figure scripts. Commits it co-authored
+are marked in the repository history.
 \item \emph{Experiments.} In the final phase it ran the end-to-end experiments on our devices: it adapted the
-code to the laptop GPU, rebuilt the dataset on the new machine, chose the replacement learning rate after
-the default collapsed in a trial, changed the schedule when the concurrent runs made the machine swap
-(Section~\ref{sec:config}), ran the seed repeats, the ablation and the from-scratch pair, and ran the
-test-time blanking, Grad-CAM, trip, per-country, distance, exposure-control and error-structure analyses.
+code to the laptop GPU, rebuilt the dataset, chose the replacement learning rate after the default collapsed
+and changed the schedule when concurrent runs made the machine swap (Section~\ref{sec:config}), then ran the
+seed repeats, the ablation, the from-scratch pair and the analyses built on them.
 \item \emph{Writing.} We drafted the text and the main concepts of the proposal, the progress report and this
 report; the AI finalised them, editing wording and structure, assisting in the results sections and
 discussion from our inputs, and producing the tables and figures.
 \end{itemize}
 
 \subsection*{What we did}
-We chose the research question, the dataset and the photographer-disjoint
-evaluation design, defined the main concepts of the analysis, drafted the reports, decided which
-experiments to run and which to drop under our time budget, and reviewed, edited and take responsibility
-for all code, results and text.
+We chose the research question, the dataset and the photographer-disjoint evaluation design, defined the
+main concepts of the analysis, drafted the reports, decided which experiments to run or drop, and reviewed,
+edited and take responsibility for all code, results and text.
 
 \subsection*{How outputs were checked}
-Every number in this report is produced by a script in the
-repository and stored in a results or metrics file next to the run that produced it; we checked reported
-numbers against those files. The released checkpoint was re-evaluated on a second machine, which
-reproduced 38{,}117 of the 38{,}118 committed predictions. Interpretations the AI proposed that our data cannot
-establish are stated as hypotheses (for example the negative gaps of Taiwan and India).
+Every number in this report comes from a script in the repository and is stored next to the run that
+produced it; we checked reported numbers against those files. Re-evaluated on a second machine, the released
+checkpoint reproduced 38{,}117 of the 38{,}118 committed predictions. Interpretations the AI proposed that our
+data cannot establish are stated as hypotheses (for example the negative gaps of Taiwan and India).
 \end{document}
